@@ -43,7 +43,7 @@ export class InfinityExperience {
  private keys=new Set<string>();
  private hud!:HTMLDivElement; private overlay!:HTMLDivElement; private prompt!:HTMLDivElement;
  private t=0.02; private lane=0; private laneTarget=0; private jump=0; private jumpVelocity=0;
- private speed=.19; private dash=0; private slow=0; private elapsed=0;
+ private speed=.19; private dash=0; private slow=0; private elapsed=0; private gravityInverted=false;
  private chapter=0; private memories=0; private falls=0; private started=false; private paused=false; private complete=false;
  private lastMilestone=-1;
  private readonly resize=()=>{this.camera.aspect=innerWidth/innerHeight;this.camera.updateProjectionMatrix();this.renderer.setSize(innerWidth,innerHeight);this.renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));};
@@ -89,14 +89,14 @@ export class InfinityExperience {
   const halo=new THREE.Mesh(new THREE.TorusGeometry(5.7,.055,8,160),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.75}));halo.position.copy(black.position);halo.rotation.x=1.25;this.planets.add(halo);
  }
  private bind(){
-  window.addEventListener("keydown",e=>{this.keys.add(e.code);if(["Space","ArrowLeft","ArrowRight","ArrowUp"].includes(e.code))e.preventDefault();if(e.code==="Escape"||e.code==="KeyP")this.pause();if(e.code==="Enter"&&!this.started)this.start();if(e.code==="KeyE")this.openArchive();if(e.code==="Space"||e.code==="ArrowUp"||e.code==="KeyW")this.jumpQueued=true;if(e.code==="KeyG"&&this.chapter>=1)this.laneTarget*=-1;if(e.code==="ShiftLeft"||e.code==="ShiftRight")this.dash=.55;if(e.code==="KeyQ")this.slow=1.6;});
+  window.addEventListener("keydown",e=>{this.keys.add(e.code);if(["Space","ArrowLeft","ArrowRight","ArrowUp"].includes(e.code))e.preventDefault();if(e.code==="Escape"||e.code==="KeyP")this.pause();if(e.code==="Enter"&&!this.started)this.start();if(e.code==="KeyE")this.openArchive();if(e.code==="Space"||e.code==="ArrowUp"||e.code==="KeyW")this.jumpQueued=true;if(e.code==="KeyG"&&this.chapter>=1){this.gravityInverted=!this.gravityInverted;this.say(this.gravityInverted?"GRAVITY REVERSED":"GRAVITY RESTORED");}if(e.code==="KeyF"&&this.chapter>=3){this.t+=.38;this.say("SPACE FOLDED — DISTANCE IS NO LONGER FIXED.");}if(e.code==="ShiftLeft"||e.code==="ShiftRight")this.dash=.55;if(e.code==="KeyQ")this.slow=1.6;});
   window.addEventListener("keyup",e=>this.keys.delete(e.code));
   this.overlay.addEventListener("click",e=>{const el=e.target as HTMLElement;if(el.closest("[data-start]"))this.start();if(el.closest("[data-resume]"))this.pause(false);if(el.closest("[data-archive]"))this.openArchive();if(el.closest("[data-close]"))this.closeArchive();if(el.closest("[data-restart]"))this.restart();});
   const addTouch=(name:string,action:()=>void)=>{const b=document.createElement("button");b.className="touch-action";b.textContent=name;b.addEventListener("pointerdown",e=>{e.preventDefault();action();});this.root.append(b);};
   addTouch("◀",()=>this.laneTarget=clamp(this.laneTarget-1,-1,1));addTouch("▶",()=>this.laneTarget=clamp(this.laneTarget+1,-1,1));addTouch("JUMP",()=>{if(this.jump<=.02)this.jumpVelocity=6.5;});addTouch("DASH",()=>this.dash=.55);
  }
  private showTitle(){
-  this.overlay.innerHTML='<section class="title-panel"><div class="overline">A COSMIC JOURNEY THROUGH EXISTENCE</div><div class="title-infinity">∞</div><h1>INFINITY</h1><div class="tagline">THE JOURNEY HAS NO END</div><p class="intro">One small life. One impossible question.<br>Where does the universe end — and what is my purpose?</p><button data-start class="light-button">BEGIN THE JOURNEY <span>→</span></button><div class="controls-note">MOVE A / D OR ← → &nbsp; · &nbsp; JUMP SPACE &nbsp; · &nbsp; DASH SHIFT &nbsp; · &nbsp; TIME Q &nbsp; · &nbsp; ARCHIVE E</div></section>';
+  this.overlay.innerHTML='<section class="title-panel"><div class="overline">A COSMIC JOURNEY THROUGH EXISTENCE</div><div class="title-infinity">∞</div><h1>INFINITY</h1><div class="tagline">THE JOURNEY HAS NO END</div><p class="intro">One small life. One impossible question.<br>Where does the universe end — and what is my purpose?</p><button data-start class="light-button">BEGIN THE JOURNEY <span>→</span></button><div class="controls-note">MOVE A / D OR ← → &nbsp; · &nbsp; JUMP SPACE &nbsp; · &nbsp; DASH SHIFT &nbsp; · &nbsp; GRAVITY G &nbsp; · &nbsp; TIME Q &nbsp; · &nbsp; FOLD F &nbsp; · &nbsp; ARCHIVE E</div></section>';
   this.overlay.classList.remove("is-hidden");this.renderHud();
  }
  private start(){if(this.started)return;this.started=true;this.score.start();this.overlay.classList.add("is-hidden");this.say("The path is not a destination. It is a question.");}
@@ -115,7 +115,7 @@ export class InfinityExperience {
   this.overlay.classList.remove("is-hidden");
  }
  private closeArchive(){this.paused=false;this.overlay.classList.add("is-hidden");}
- private restart(){this.chapter=0;this.t=.02;this.lastMilestone=-1;this.memories=0;this.falls=0;this.makeChapter();this.started=true;this.paused=false;this.complete=false;this.overlay.classList.add("is-hidden");}
+ private restart(){this.chapter=0;this.t=.02;this.lastMilestone=-1;this.gravityInverted=false;this.memories=0;this.falls=0;this.makeChapter();this.started=true;this.paused=false;this.complete=false;this.overlay.classList.add("is-hidden");}
  private makeChapter(){
   this.fragments.forEach(f=>this.scene.remove(f.mesh));this.hazards.forEach(h=>this.scene.remove(h.mesh));this.fragments.forEach(f=>this.scene.remove(f.mesh));this.hazards.forEach(h=>this.scene.remove(h.mesh));this.fragments=[];this.hazards=[];
   const mat=new THREE.MeshBasicMaterial({color:0xffffff});
@@ -128,8 +128,8 @@ export class InfinityExperience {
  }
  private nextChapter(){
   if(this.chapter>=6){this.finish();return;}
-  this.chapter++;this.t=.02;this.lastMilestone=this.chapter-1;this.lane=0;this.laneTarget=0;this.memories=0;this.makeChapter();this.renderHud();
-  const c=chapters[this.chapter]!;this.say(c.question);this.overlay.innerHTML='<section class="dialog-panel"><div class="overline">CHAPTER 0'+(this.chapter+1)+'</div><h2>'+c.name+'</h2><p>'+c.question+'</p><button class="light-button" data-resume>CONTINUE</button></section>';this.overlay.classList.remove("is-hidden");this.paused=true;
+  this.chapter++;this.t=.02;this.gravityInverted=false;this.lastMilestone=this.chapter-1;this.lane=0;this.laneTarget=0;this.memories=0;this.makeChapter();this.renderHud();
+  const c=chapters[this.chapter]!;this.say("ABILITY DISCOVERED: "+c.power);this.overlay.innerHTML='<section class="dialog-panel"><div class="overline">CHAPTER 0'+(this.chapter+1)+'</div><h2>'+c.name+'</h2><p>'+c.question+'</p><button class="light-button" data-resume>CONTINUE</button></section>';this.overlay.classList.remove("is-hidden");this.paused=true;
  }
  private finish(){
   this.complete=true;this.paused=true;
@@ -143,8 +143,8 @@ export class InfinityExperience {
  };
  private update(dt:number){
   const left=this.keys.has("KeyA")||this.keys.has("ArrowLeft"),right=this.keys.has("KeyD")||this.keys.has("ArrowRight");
-  if(left)this.laneTarget=clamp(this.laneTarget-dt*2.6,-1.05,1.05);
-  if(right)this.laneTarget=clamp(this.laneTarget+dt*2.6,-1.05,1.05);
+  if(left)this.laneTarget=clamp(this.laneTarget-dt*2.6*(this.gravityInverted?-1:1),-1.05,1.05);
+  if(right)this.laneTarget=clamp(this.laneTarget+dt*2.6*(this.gravityInverted?-1:1),-1.05,1.05);
   this.lane=smooth(this.lane,this.laneTarget,1-Math.exp(-7*dt));
   if(this.jumpQueued&&this.jump<=.02){this.jumpVelocity=6.5;this.jumpQueued=false;}
   const timeScale=this.keys.has("KeyQ")||this.slow>0?.48:1;if(this.slow>0)this.slow-=dt;

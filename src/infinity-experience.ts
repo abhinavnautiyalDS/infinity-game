@@ -98,7 +98,7 @@ export class InfinityExperience {
   this.addHotspot("launch","MISSION CONTROL","Confirm the coordinates and begin the expedition",new THREE.Vector3(31,0,22),10);
   // Small launch craft and pad.
   this.ship=new THREE.Group();this.ship.position.set(47,0,-13);this.world.add(this.ship);
-  const hull=this.mat(0xbac6d4,.28,.72),black=this.mat(0x101722,.3,.5),blue=new THREE.MeshBasicMaterial({color:0x67c7ff});
+  const hull=this.mat(0xbac6d4,.28,.72),black=this.mat(0x101722,.3,.5);
   const fuselage=new THREE.Mesh(new THREE.CapsuleGeometry(1.45,8,8,16),hull);fuselage.rotation.x=Math.PI/2;fuselage.position.y=3.5;this.ship.add(fuselage);
   const nose=new THREE.Mesh(new THREE.ConeGeometry(1.42,3,32),hull);nose.rotation.x=-Math.PI/2;nose.position.set(0,3.5,-9);this.ship.add(nose);
   for(const side of [-1,1]){const fin=this.box(this.ship,"CRAFT FIN",new THREE.Vector3(side*1.9,2.6,2.4),new THREE.Vector3(.18,2.2,3.6),black);fin.rotation.z=side*.28;}

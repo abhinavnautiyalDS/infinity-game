@@ -8,58 +8,50 @@
   font-synthesis: none;
   text-rendering: optimizeLegibility;
 }
-
 * { box-sizing: border-box; }
 html, body, #app { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #000; }
 #game-canvas { display: block; width: 100%; height: 100%; outline: none; }
 #interface { position: fixed; inset: 0; pointer-events: none; }
-
-.title-screen {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  padding: 24px;
-  background: radial-gradient(ellipse at 50% 42%, rgba(255,255,255,.045), transparent 48%);
-  transition: opacity 1.8s ease, transform 1.8s ease;
+.overlay, .hud, .world-prompt, .touch-controls, .audio-button { pointer-events: auto; }
+.overlay {
+  position: absolute; inset: 0; display: grid; place-items: center; padding: 24px;
+  background: radial-gradient(ellipse at center, rgba(12,12,12,.64), rgba(0,0,0,.9));
+  opacity: 1; transition: opacity .65s ease; z-index: 5;
 }
-.title-screen.faded { opacity: 0; transform: translateY(-12px); }
-.wordmark {
-  font-size: clamp(3.2rem, 11vw, 8.5rem);
-  font-weight: 300;
-  letter-spacing: .28em;
-  padding-left: .28em;
-  line-height: 1;
+.overlay.hidden { opacity: 0; pointer-events: none; }
+.title-card, .dialog-card { width: min(760px, 100%); text-align: center; }
+.eyebrow { color: #8d8d8d; font: 10px "DM Mono", monospace; letter-spacing: .28em; }
+h1 { font-size: clamp(3.5rem, 13vw, 9rem); font-weight: 300; letter-spacing: .24em; padding-left: .24em; line-height: .95; margin: 25px 0 16px; }
+h2 { font-size: clamp(2rem, 6vw, 4.2rem); font-weight: 300; letter-spacing: .12em; line-height: 1.05; margin: 22px 0; }
+.tagline { font: 11px "DM Mono", monospace; letter-spacing: .34em; color: #c5c5c5; }
+.story-line, .dialog-card p { color: #9b9b9b; font-size: 14px; letter-spacing: .04em; margin: 38px 0 28px; }
+.primary-button, .secondary-button {
+  border: 1px solid rgba(255,255,255,.72); color: #fff; background: rgba(255,255,255,.08);
+  padding: 15px 26px; font: 10px "DM Mono", monospace; letter-spacing: .2em; cursor: pointer;
+  transition: background .2s, color .2s, border-color .2s;
 }
-.tagline {
-  margin-top: 22px;
-  font-family: "DM Mono", monospace;
-  font-size: clamp(.58rem, 1.2vw, .78rem);
-  letter-spacing: .34em;
-  color: rgba(255,255,255,.72);
-}
-.hint {
-  position: absolute;
-  bottom: 18%;
-  font-family: "DM Mono", monospace;
-  font-size: .62rem;
-  letter-spacing: .2em;
-  color: rgba(255,255,255,.46);
-}
-.controls {
-  position: absolute;
-  bottom: 7%;
-  font-family: "DM Mono", monospace;
-  font-size: .58rem;
-  letter-spacing: .12em;
-  color: rgba(255,255,255,.34);
-}
-@media (max-width: 600px) {
-  .wordmark { letter-spacing: .18em; padding-left: .18em; }
-  .tagline { letter-spacing: .2em; }
-  .hint { bottom: 20%; font-size: .5rem; }
-  .controls { bottom: 5%; font-size: .48rem; }
+.primary-button:hover { background: #fff; color: #000; }
+.secondary-button { margin-left: 10px; border-color: rgba(255,255,255,.25); color: #aaa; }
+.secondary-button:hover { border-color: #fff; color: #fff; }
+.title-controls { margin-top: 44px; color: #666; font: 9px "DM Mono", monospace; letter-spacing: .08em; }
+.hud { position: absolute; inset: 0 0 auto; display: flex; justify-content: space-between; align-items: center; padding: 25px 32px; z-index: 2; pointer-events: none; }
+.hud-chapter, .hud-right { font: 10px "DM Mono", monospace; letter-spacing: .14em; color: rgba(255,255,255,.62); }
+.hud-right { display: flex; align-items: center; gap: 22px; }
+.hud-fragments { color: #e7e7e7; }
+.hud-deaths { color: #777; }
+.hud-pause { pointer-events: auto; background: transparent; border: 0; color: #aaa; font-size: 20px; cursor: pointer; }
+.world-prompt { position: absolute; top: 15%; left: 50%; transform: translateX(-50%); color: rgba(255,255,255,.78); font: 10px "DM Mono", monospace; letter-spacing: .18em; text-align: center; text-shadow: 0 2px 15px #000; }
+.audio-button { position: absolute; bottom: 22px; right: 28px; border: 0; background: transparent; color: #666; font: 9px "DM Mono", monospace; letter-spacing: .12em; cursor: pointer; }
+.audio-button.is-on { color: #ddd; }
+.touch-controls { display: none; position: absolute; bottom: max(20px, env(safe-area-inset-bottom)); left: 0; right: 0; align-items: end; padding: 0 20px; gap: 10px; z-index: 3; }
+.touch-controls button { width: 54px; height: 54px; border-radius: 50%; border: 1px solid rgba(255,255,255,.28); color: #fff; background: rgba(0,0,0,.45); font-size: 20px; touch-action: none; }
+.touch-spacer { flex: 1; }
+@media (pointer: coarse), (max-width: 700px) {
+  .touch-controls { display: flex; }
+  .hud { padding: 16px; }
+  .hud-chapter { max-width: 48%; line-height: 1.6; }
+  .hud-right { gap: 10px; }
+  .title-controls { max-width: 300px; line-height: 2; }
+  .audio-button { bottom: 94px; right: 18px; }
+  .world-prompt { top: 18%; width: 90%; }
 }

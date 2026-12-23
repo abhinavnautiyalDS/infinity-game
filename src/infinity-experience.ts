@@ -53,7 +53,7 @@ export class InfinityExperience {
   this.renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:"high-performance"});this.renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));this.renderer.setSize(innerWidth,innerHeight);this.renderer.outputColorSpace=THREE.SRGBColorSpace;this.renderer.toneMapping=THREE.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.25;
   this.camera.position.set(0,15,36);this.camera.lookAt(0,0,0);this.scene.add(new THREE.AmbientLight(0xffffff,.55));const key=new THREE.DirectionalLight(0xffffff,2.2);key.position.set(-8,14,8);this.scene.add(key);
   this.scene.add(this.planets);this.buildStars();const path=this.makePath(.38,0xffffff);const pathGlow=this.makePath(1.15,0xffffff,.11);this.scene.add(pathGlow,path);
-  this.buildCharacter();this.buildWorldObjects();
+  this.buildCharacter();this.buildWorldObjects();this.makeChapter();
   this.hud=document.createElement("div");this.hud.className="infinity-hud";root.append(this.hud);
   this.overlay=document.createElement("div");this.overlay.className="infinity-overlay";root.append(this.overlay);
   this.prompt=document.createElement("div");this.prompt.className="infinity-prompt";root.append(this.prompt);

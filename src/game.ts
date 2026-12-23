@@ -169,6 +169,11 @@ export class InfinityGame {
   private readonly particles: THREE.Points;
   private readonly dot = new THREE.Group();
   private readonly body: THREE.Mesh;
+  private readonly leftLeg: THREE.Group;
+  private readonly rightLeg: THREE.Group;
+  private readonly leftArm: THREE.Group;
+  private readonly rightArm: THREE.Group;
+  private readonly cosmos = new THREE.Group();
   private readonly core: THREE.PointLight;
   private readonly echo: THREE.Mesh;
   private readonly hud: HTMLDivElement;
@@ -213,6 +218,7 @@ export class InfinityGame {
     key.position.set(-4, 9, 6);
     this.scene.add(key);
     this.scene.add(this.world);
+    this.scene.add(this.cosmos);
 
     const starsGeometry = new THREE.BufferGeometry();
     const positions = new Float32Array(1500 * 3);
@@ -226,11 +232,38 @@ export class InfinityGame {
     this.scene.add(this.particles);
 
     const material = new THREE.MeshStandardMaterial({ color: 0xf2f2f2, roughness: 0.36 });
-    this.body = new THREE.Mesh(new THREE.CapsuleGeometry(0.25, 0.48, 5, 12), material);
-    this.body.position.y = 0.48;
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 20, 16), material);
-    head.position.y = 1.02;
-    this.dot.add(this.body, head);
+    // DOT is a small traveller, deliberately dwarfed by the cosmic scale.
+    this.dot.scale.setScalar(0.58);
+    this.body = new THREE.Mesh(new THREE.CapsuleGeometry(0.17, 0.28, 5, 12), material);
+    this.body.position.y = 0.49;
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.17, 20, 16), material);
+    head.position.y = 0.91;
+
+    const limbMat = material;
+    const legGeometry = new THREE.CapsuleGeometry(0.055, 0.26, 3, 8);
+    this.leftLeg = new THREE.Group();
+    this.rightLeg = new THREE.Group();
+    this.leftLeg.position.set(-0.10, 0.30, 0);
+    this.rightLeg.position.set(0.10, 0.30, 0);
+    const leftLegMesh = new THREE.Mesh(legGeometry, limbMat);
+    const rightLegMesh = new THREE.Mesh(legGeometry, limbMat);
+    leftLegMesh.position.y = -0.15;
+    rightLegMesh.position.y = -0.15;
+    this.leftLeg.add(leftLegMesh);
+    this.rightLeg.add(rightLegMesh);
+
+    const armGeometry = new THREE.CapsuleGeometry(0.045, 0.22, 3, 8);
+    this.leftArm = new THREE.Group();
+    this.rightArm = new THREE.Group();
+    this.leftArm.position.set(-0.18, 0.66, 0);
+    this.rightArm.position.set(0.18, 0.66, 0);
+    const leftArmMesh = new THREE.Mesh(armGeometry, limbMat);
+    const rightArmMesh = new THREE.Mesh(armGeometry, limbMat);
+    leftArmMesh.position.y = -0.13;
+    rightArmMesh.position.y = -0.13;
+    this.leftArm.add(leftArmMesh);
+    this.rightArm.add(rightArmMesh);
+    this.dot.add(this.body, head, this.leftLeg, this.rightLeg, this.leftArm, this.rightArm);
     this.core = new THREE.PointLight(0xffffff, 1.3, 3.2);
     this.core.position.set(0, 0.7, 0.18);
     this.dot.add(this.core);
@@ -306,7 +339,7 @@ export class InfinityGame {
   }
 
   private showTitle(): void {
-    this.overlay.innerHTML = '<div class="title-card"><div class="eyebrow">AN ADVENTURE THROUGH THE UNFINISHED</div><h1>INFINITY</h1><p class="tagline">THE JOURNEY HAS NO END</p><p class="story-line">You are a point of light in an endless dark.</p><button class="primary-button" data-action="start">BEGIN THE JOURNEY</button><div class="title-controls">MOVE A / D OR ← → &nbsp; · &nbsp; JUMP SPACE &nbsp; · &nbsp; DASH SHIFT &nbsp; · &nbsp; SLOW TIME Q</div></div>';
+    this.overlay.innerHTML = '<div class="title-card"><div class="eyebrow">A COSMIC JOURNEY THROUGH EXISTENCE</div><h1>INFINITY</h1><p class="tagline">THE JOURNEY HAS NO END</p><p class="story-line">One small life. One impossible question: where does the universe end — and what is my purpose?</p><button class="primary-button" data-action="start">BEGIN THE JOURNEY</button><div class="title-controls">MOVE A / D OR ← → &nbsp; · &nbsp; JUMP SPACE &nbsp; · &nbsp; DASH SHIFT &nbsp; · &nbsp; SLOW TIME Q</div></div>';
     this.overlay.classList.remove("hidden");
   }
 
@@ -336,6 +369,8 @@ export class InfinityGame {
     this.chapterIndex = clamp(index, 0, chapters.length - 1);
     const chapter = chapters[this.chapterIndex];
     this.world.clear();
+    this.cosmos.clear();
+    this.buildCosmos(this.chapterIndex);
     this.platforms.length = 0;
     this.fragments.length = 0;
     this.collected = 0;
@@ -381,6 +416,66 @@ export class InfinityGame {
     this.prompt.textContent = chapter.subtitle;
     window.setTimeout(() => { this.prompt.textContent = ""; }, 3600);
     this.dot.position.set(this.x, this.y, 0);
+  }
+
+  private buildCosmos(chapterIndex: number): void {
+    const palettes = [
+      [0x29384d, 0x55515d, 0x27394a, 0x77717a],
+      [0x51434a, 0x343b4a, 0x5b5551, 0x303541],
+      [0x344c5c, 0x4a465e, 0x29384d, 0x77717a],
+      [0x4a465e, 0x343b4a, 0x5b5551, 0x29384d],
+      [0x51434a, 0x303541, 0x5b5551, 0x343b4a],
+      [0x344c5c, 0x4a465e, 0x29384d, 0x77717a],
+      [0x29384d, 0x55515d, 0x27394a, 0x77717a]
+    ][chapterIndex] ?? [0x29384d, 0x55515d, 0x27394a, 0x77717a];
+
+    // Distant planets, moons and orbital rings create a sense of immense scale.
+    const worlds = [
+      { x: 8, y: 7, z: -24, radius: 3.1 },
+      { x: 24, y: -4.5, z: -29, radius: 2.0 },
+      { x: 43, y: 8.5, z: -34, radius: 4.0 },
+      { x: 62, y: -3.5, z: -27, radius: 2.7 },
+      { x: 78, y: 6, z: -38, radius: 3.4 }
+    ];
+    worlds.forEach((world, i) => {
+      const color = palettes[i % palettes.length] ?? 0x444455;
+      const planet = new THREE.Mesh(
+        new THREE.SphereGeometry(world.radius, 32, 24),
+        new THREE.MeshStandardMaterial({ color, roughness: 0.94, metalness: 0.02, emissive: color, emissiveIntensity: 0.08 })
+      );
+      planet.position.set(world.x, world.y, world.z);
+      this.cosmos.add(planet);
+      const ring = new THREE.Mesh(
+        new THREE.TorusGeometry(world.radius * 1.48, 0.025, 5, 96),
+        new THREE.MeshBasicMaterial({ color: 0xb5b5c0, transparent: true, opacity: 0.34 })
+      );
+      ring.position.copy(planet.position);
+      ring.rotation.set(0.6 + i * 0.13, 0.22, 0.18);
+      this.cosmos.add(ring);
+    });
+
+    // A spiral galaxy far beyond the route.
+    const galaxyPositions: number[] = [];
+    for (let i = 0; i < 1100; i++) {
+      const arm = i % 3;
+      const radius = 1 + Math.random() * 7;
+      const angle = arm * Math.PI * 2 / 3 + radius * 0.76 + (Math.random() - 0.5) * 0.4;
+      galaxyPositions.push(55 + Math.cos(angle) * radius, 8 + Math.sin(angle) * radius * 0.48, -46 + (Math.random() - 0.5));
+    }
+    const galaxyGeometry = new THREE.BufferGeometry();
+    galaxyGeometry.setAttribute("position", new THREE.Float32BufferAttribute(galaxyPositions, 3));
+    this.cosmos.add(new THREE.Points(galaxyGeometry, new THREE.PointsMaterial({ color: 0xd2d2df, size: 0.06, transparent: true, opacity: 0.78 })));
+
+    // Scattered ancient debris along the traveller's route.
+    for (let i = 0; i < 42; i++) {
+      const shard = new THREE.Mesh(
+        new THREE.IcosahedronGeometry(0.12 + Math.random() * 0.2, 0),
+        new THREE.MeshStandardMaterial({ color: 0x777b86, roughness: 0.92 })
+      );
+      shard.position.set(5 + i * 1.95, 2.5 + Math.sin(i * 1.7) * 4.2, -8 - (i % 6) * 2.3);
+      shard.rotation.set(Math.random() * 2, Math.random() * 2, Math.random() * 2);
+      this.cosmos.add(shard);
+    }
   }
 
   private updateHud(): void {
@@ -529,11 +624,17 @@ export class InfinityGame {
       this.overlay.innerHTML = '<div class="dialog-card"><div class="eyebrow">MEMORY FRAGMENTS RECOVERED</div><h2>' + chapter.title + '</h2><p>' + chapter.subtitle + '</p><button class="primary-button" data-action="next">' + (this.chapterIndex === 6 ? "COMPLETE THE CYCLE" : "ENTER THE NEXT WORLD") + '</button></div>';
       this.overlay.classList.remove("hidden");
     }
-    const runBob = this.grounded && Math.abs(input) > 0.08 ? Math.abs(Math.sin(this.elapsed * 13)) * 0.035 : 0;
+    const moving = this.grounded && Math.abs(input) > 0.08;
+    const runCycle = moving ? Math.sin(this.elapsed * 14) : 0;
+    const runBob = moving ? Math.abs(runCycle) * 0.055 : Math.sin(this.elapsed * 2.1) * 0.012;
     this.dot.position.set(this.x, this.y + runBob, 0);
     this.body.rotation.z = THREE.MathUtils.damp(this.body.rotation.z, -input * 0.08, 8, dt);
     this.dot.rotation.y = input < -0.1 ? Math.PI : input > 0.1 ? 0 : this.dot.rotation.y;
-    this.body.scale.y = 1 + Math.sin(this.elapsed * 4) * 0.012;
+    this.leftLeg.rotation.x = moving ? runCycle * 0.72 : 0;
+    this.rightLeg.rotation.x = moving ? -runCycle * 0.72 : 0;
+    this.leftArm.rotation.x = moving ? -runCycle * 0.58 : Math.sin(this.elapsed * 1.8) * 0.025;
+    this.rightArm.rotation.x = moving ? runCycle * 0.58 : -Math.sin(this.elapsed * 1.8) * 0.025;
+    this.body.scale.y = 1 + Math.sin(this.elapsed * (moving ? 14 : 4)) * 0.018;
     this.core.intensity = 1.25 + Math.sin(this.elapsed * 1.8) * 0.25;
     this.lastEchoX += (this.x - this.lastEchoX) * (1 - Math.exp(-1.2 * dt));
     this.echo.position.set(this.lastEchoX - 2.8, this.y, -0.12);

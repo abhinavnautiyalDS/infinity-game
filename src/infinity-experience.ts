@@ -52,12 +52,23 @@ export class InfinityExperience {
   this.root=root;this.scene.background=new THREE.Color(0x000000);this.scene.fog=new THREE.FogExp2(0x000000,.008);
   this.renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:"high-performance"});this.renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));this.renderer.setSize(innerWidth,innerHeight);this.renderer.outputColorSpace=THREE.SRGBColorSpace;this.renderer.toneMapping=THREE.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.25;
   this.camera.position.set(0,15,36);this.camera.lookAt(0,0,0);this.scene.add(new THREE.AmbientLight(0xffffff,.55));const key=new THREE.DirectionalLight(0xffffff,2.2);key.position.set(-8,14,8);this.scene.add(key);
-  this.scene.add(this.planets);this.buildStars();const path=this.makePath(.38,0xffffff);const pathGlow=this.makePath(1.15,0xffffff,.11);this.scene.add(pathGlow,path);
+  this.scene.add(this.planets);this.buildStars();const path=this.makeRibbon(1.18);const pathGlow=this.makePath(1.05,0xffffff,.13);const edgeGlow=this.makePath(.045,0xffffff,.9);this.scene.add(pathGlow,path,edgeGlow);
   this.buildCharacter();this.buildWorldObjects();this.makeChapter();
   this.hud=document.createElement("div");this.hud.className="infinity-hud";root.append(this.hud);
   this.overlay=document.createElement("div");this.overlay.className="infinity-overlay";root.append(this.overlay);
   this.prompt=document.createElement("div");this.prompt.className="infinity-prompt";root.append(this.prompt);
   this.bind();this.showTitle();window.addEventListener("resize",this.resize);this.renderer.setAnimationLoop(this.frame);
+ }
+ private makeRibbon(halfWidth:number){
+  const segments=700,positions=new Float32Array((segments+1)*2*3),indices:number[]=[];
+  for(let i=0;i<=segments;i++){
+   const t=i/segments*Math.PI*2,p=curvePoint(t),n=laneNormal(t),base=i*6;
+   positions[base]=p.x+n.x*halfWidth;positions[base+1]=.035;positions[base+2]=p.z+n.z*halfWidth;
+   positions[base+3]=p.x-n.x*halfWidth;positions[base+4]=.035;positions[base+5]=p.z-n.z*halfWidth;
+   if(i<segments){const a=i*2,b=a+1,c=a+2,d=a+3;indices.push(a,b,c,b,d,c);}
+  }
+  const geometry=new THREE.BufferGeometry();geometry.setAttribute("position",new THREE.BufferAttribute(positions,3));geometry.setIndex(indices);geometry.computeVertexNormals();
+  return new THREE.Mesh(geometry,new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.DoubleSide}));
  }
  private makePath(radius:number,color:number,opacity=1){
   const pts:THREE.Vector3[]=[];for(let i=0;i<=700;i++)pts.push(curvePoint(i/700*Math.PI*2));

@@ -42,7 +42,7 @@ export class InfinityExperience {
  private planets:THREE.Group=new THREE.Group();
  private keys=new Set<string>();
  private hud!:HTMLDivElement; private overlay!:HTMLDivElement; private prompt!:HTMLDivElement;
- private t=0.02; private lane=0; private laneTarget=0; private jump=0; private jumpVelocity=0;
+ private t=0.02; private jumpQueued=false; private lane=0; private laneTarget=0; private jump=0; private jumpVelocity=0;
  private speed=.19; private dash=0; private slow=0; private elapsed=0; private gravityInverted=false;
  private chapter=0; private memories=0; private falls=0; private started=false; private paused=false; private complete=false;
  private lastMilestone=-1;

@@ -16,7 +16,7 @@ export class InfinityExperience {
  private renderer:THREE.WebGLRenderer; private clock=new THREE.Clock(); private root:HTMLDivElement; private sound=new Soundscape();
  private player=new THREE.Group(); private torso!:THREE.Mesh; private helmet!:THREE.Mesh; private visor!:THREE.Mesh; private leftLeg=new THREE.Group(); private rightLeg=new THREE.Group(); private leftArm=new THREE.Group(); private rightArm=new THREE.Group(); private chestLight!:THREE.PointLight;
  private keys=new Set<string>(); private hotspots:Hotspot[]=[]; private particles:THREE.Points[]=[]; private interactTarget:Hotspot|null=null;
- private yaw=Math.PI; private pitch=.18; private cameraDistance=8; private dragging=false; private lastPointer={x:0,y:0}; private velocity=new THREE.Vector3(); private grounded=true; private jumping=false;
+ private yaw=Math.PI; private pitch=.18; private cameraDistance=8; private dragging=false; private lastPointer={x:0,y:0}; private velocity=new THREE.Vector3(); private grounded=true;
  private hud!:HTMLDivElement; private overlay!:HTMLDivElement; private prompt!:HTMLDivElement; private toast!:HTMLDivElement; private missionList!:HTMLDivElement;
  private missions:Mission[]=[
   {id:"telescope",title:"ALIGN THE OBSERVATORY",detail:"Use the primary telescope to inspect the Andromeda field.",target:"PRIMARY TELESCOPE",done:false},
@@ -24,7 +24,7 @@ export class InfinityExperience {
   {id:"archive",title:"ANALYSE THE SIGNAL",detail:"Compare the signal with the observatory's cosmic reference archive.",target:"RESEARCH TERMINAL",done:false},
   {id:"launch",title:"BEGIN THE EXPEDITION",detail:"Take the signal coordinates to the launch control.",target:"MISSION CONTROL",done:false}
  ];
- private time=0; private running=false; private paused=false; private introDone=false; private finished=false; private walking=0; private world!:THREE.Group; private stars!:THREE.Points; private signalBeam!:THREE.Mesh; private ship!:THREE.Group; private shipLight!:THREE.PointLight;
+ private time=0; private running=false; private paused=false; private walking=0; private world!:THREE.Group; private stars!:THREE.Points; private signalBeam!:THREE.Mesh; private ship!:THREE.Group; private shipLight!:THREE.PointLight;
  private readonly resize=()=>{this.camera.aspect=innerWidth/innerHeight;this.camera.updateProjectionMatrix();this.renderer.setSize(innerWidth,innerHeight);this.renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));};
  constructor(canvas:HTMLCanvasElement,root:HTMLDivElement){
   this.root=root;this.scene.background=new THREE.Color(0x02050b);this.scene.fog=new THREE.FogExp2(0x07101d,.0038);
@@ -68,8 +68,8 @@ export class InfinityExperience {
   for(let y=4;y<17;y+=3){const ring=new THREE.Mesh(new THREE.TorusGeometry(.45,.045,6,20),white);ring.rotation.x=Math.PI/2;ring.position.y=y;mast.add(ring);}
   const dish=new THREE.Group();dish.position.set(0,18,0);mast.add(dish);
   const dishMesh=new THREE.Mesh(new THREE.SphereGeometry(4,32,20,0,Math.PI*2,0,Math.PI/2),white);dishMesh.rotation.x=Math.PI;dish.add(dishMesh);
-  const dishArm=this.box(dish,"DISH SUPPORT",new THREE.Vector3(0,-2.3,0),new THREE.Vector3(.18,4.5,.18),edge);
-  this.addHotspot("dish","RADIO ARRAY","Trace the repeating deep-space signal",new THREE.Vector3(29,0,-25),dish,9);
+  this.box(dish,"DISH SUPPORT",new THREE.Vector3(0,-2.3,0),new THREE.Vector3(.18,4.5,.18),edge);
+  this.addHotspot("dish","RADIO ARRAY","Trace the repeating deep-space signal",new THREE.Vector3(29,0,-25),9);
   this.signalBeam=new THREE.Mesh(new THREE.ConeGeometry(1.2,34,24,1,true),new THREE.MeshBasicMaterial({color:0x65baff,transparent:true,opacity:.13,side:THREE.DoubleSide,depthWrite:false}));this.signalBeam.position.set(29,34,-25);this.signalBeam.visible=false;this.world.add(this.signalBeam);
   // Main telescope and instrument platform.
   const telescope=new THREE.Group();telescope.position.set(-17,0,-12);this.world.add(telescope);
@@ -79,7 +79,7 @@ export class InfinityExperience {
   const barrel=new THREE.Mesh(new THREE.CylinderGeometry(1.15,1.35,8,32),white);barrel.rotation.z=Math.PI/2;barrel.position.x=3.4;tube.add(barrel);
   const rim=new THREE.Mesh(new THREE.TorusGeometry(1.18,.16,10,48),new THREE.MeshBasicMaterial({color:0x9fd5ff,transparent:true,opacity:.85}));rim.rotation.y=Math.PI/2;rim.position.x=7.4;tube.add(rim);
   const lens=new THREE.Mesh(new THREE.CircleGeometry(1.05,40),new THREE.MeshBasicMaterial({color:0x4d9bdc,transparent:true,opacity:.52,side:THREE.DoubleSide}));lens.rotation.y=Math.PI/2;lens.position.x=7.42;tube.add(lens);
-  this.addHotspot("telescope","PRIMARY TELESCOPE","Align the optics and inspect the Andromeda field",new THREE.Vector3(-17,0,-12),telescope,8);
+  this.addHotspot("telescope","PRIMARY TELESCOPE","Align the optics and inspect the Andromeda field",new THREE.Vector3(-17,0,-12),8);
   // Research terminal / holographic star map.
   const terminal=new THREE.Group();terminal.position.set(-5,0,18);this.world.add(terminal);
   this.box(terminal,"TERMINAL PEDESTAL",new THREE.Vector3(0,1.1,0),new THREE.Vector3(3.8,2.2,2.8),dark);
@@ -88,14 +88,14 @@ export class InfinityExperience {
   const holo=new THREE.Group();holo.position.set(0,5,0);terminal.add(holo);
   const holoSphere=new THREE.Mesh(new THREE.SphereGeometry(1.2,32,24),new THREE.MeshBasicMaterial({color:0x4d9de0,wireframe:true,transparent:true,opacity:.42}));holo.add(holoSphere);
   for(let i=0;i<3;i++){const orbit=new THREE.Mesh(new THREE.TorusGeometry(1.6+i*.3,.012,4,80),new THREE.MeshBasicMaterial({color:0x9acfff,transparent:true,opacity:.55}));orbit.rotation.set(.4+i*.5,.2,0);holo.add(orbit);}
-  this.addHotspot("archive","RESEARCH TERMINAL","Compare the signal with the cosmic reference archive",new THREE.Vector3(-5,0,18),terminal,7);
+  this.addHotspot("archive","RESEARCH TERMINAL","Compare the signal with the cosmic reference archive",new THREE.Vector3(-5,0,18),7);
   // Mission control / launch control.
   const control=new THREE.Group();control.position.set(31,0,22);this.world.add(control);
   this.box(control,"CONTROL ROOM",new THREE.Vector3(0,2.6,0),new THREE.Vector3(16,5.2,11),dark);
   this.box(control,"CONTROL ROOM ROOF",new THREE.Vector3(0,5.3,0),new THREE.Vector3(17,.35,12),edge);
   for(let x=-6;x<=6;x+=4){const pane=this.box(control,"CONTROL GLASS",new THREE.Vector3(x,2.8,5.55),new THREE.Vector3(3.5,3.8,.1),glass);pane.material=glass;}
   const controlScreen=this.box(control,"LAUNCH DISPLAY",new THREE.Vector3(0,4.2,5.5),new THREE.Vector3(4,.08,.1),new THREE.MeshBasicMaterial({color:0x54aaff}));controlScreen.rotation.z=0;
-  this.addHotspot("launch","MISSION CONTROL","Confirm the coordinates and begin the expedition",new THREE.Vector3(31,0,22),control,10);
+  this.addHotspot("launch","MISSION CONTROL","Confirm the coordinates and begin the expedition",new THREE.Vector3(31,0,22),10);
   // Small launch craft and pad.
   this.ship=new THREE.Group();this.ship.position.set(47,0,-13);this.world.add(this.ship);
   const hull=this.mat(0xbac6d4,.28,.72),black=this.mat(0x101722,.3,.5),blue=new THREE.MeshBasicMaterial({color:0x67c7ff});
@@ -114,13 +114,13 @@ export class InfinityExperience {
   // Searchlight cones.
   const beam=new THREE.Mesh(new THREE.ConeGeometry(9,45,24,1,true),new THREE.MeshBasicMaterial({color:0x4b94d2,transparent:true,opacity:.045,side:THREE.DoubleSide,depthWrite:false}));beam.position.set(-25,22,-17);beam.rotation.x=Math.PI;this.world.add(beam);
  }
- private addHotspot(id:string,title:string,subtitle:string,pos:THREE.Vector3,obj:THREE.Group,radius:number){const marker=new THREE.Group();marker.position.set(pos.x,4,pos.z);this.world.add(marker);const ring=new THREE.Mesh(new THREE.TorusGeometry(.75,.025,6,48),new THREE.MeshBasicMaterial({color:0x75c4ff,transparent:true,opacity:.85}));ring.rotation.x=Math.PI/2;marker.add(ring);const dot=new THREE.Mesh(new THREE.SphereGeometry(.12,12,8),new THREE.MeshBasicMaterial({color:0xffffff}));dot.position.y=.1;marker.add(dot);this.hotspots.push({id,title,subtitle,position:pos.clone(),object:marker,radius});}
+ private addHotspot(id:string,title:string,subtitle:string,pos:THREE.Vector3,radius:number){const marker=new THREE.Group();marker.position.set(pos.x,4,pos.z);this.world.add(marker);const ring=new THREE.Mesh(new THREE.TorusGeometry(.75,.025,6,48),new THREE.MeshBasicMaterial({color:0x75c4ff,transparent:true,opacity:.85}));ring.rotation.x=Math.PI/2;marker.add(ring);const dot=new THREE.Mesh(new THREE.SphereGeometry(.12,12,8),new THREE.MeshBasicMaterial({color:0xffffff}));dot.position.y=.1;marker.add(dot);this.hotspots.push({id,title,subtitle,position:pos.clone(),object:marker,radius});}
  private buildCharacter(){
   const suit=this.mat(0xdce4ed,.34,.42,0x50677f,.12),dark=this.mat(0x121a25,.35,.65),joint=this.mat(0x465363,.5,.55),visorMat=new THREE.MeshPhysicalMaterial({color:0x07121e,metalness:.82,roughness:.12,clearcoat:1,clearcoatRoughness:.05,emissive:0x061a2b,emissiveIntensity:.35});
   this.torso=new THREE.Mesh(new THREE.CapsuleGeometry(.43,.75,8,16),suit);this.torso.position.y=1.55;this.player.add(this.torso);
   this.helmet=new THREE.Mesh(new THREE.SphereGeometry(.47,32,24),suit);this.helmet.position.set(0,2.45,0);this.player.add(this.helmet);
   this.visor=new THREE.Mesh(new THREE.SphereGeometry(.405,32,24,0,Math.PI*2,0,Math.PI),visorMat);this.visor.scale.set(1,.78,.5);this.visor.position.set(0,2.48,-.19);this.player.add(this.visor);
-  const pack=this.box(this.player,"LIFE SUPPORT",new THREE.Vector3(0,1.62,.42),new THREE.Vector3(.72,.95,.42),dark);
+  this.box(this.player,"LIFE SUPPORT",new THREE.Vector3(0,1.62,.42),new THREE.Vector3(.72,.95,.42),dark);
   for(const side of [-1,1]){const can=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,.7,12),joint);can.position.set(side*.34,1.62,.5);this.player.add(can);const light=new THREE.PointLight(0x5ebcff,1.2,2);light.position.set(side*.35,1.8,.7);this.player.add(light);}
   this.leftLeg.position.set(-.23,.95,0);this.rightLeg.position.set(.23,.95,0);this.leftArm.position.set(-.52,1.9,0);this.rightArm.position.set(.52,1.9,0);
   const legGeo=new THREE.CapsuleGeometry(.15,.68,5,12),armGeo=new THREE.CapsuleGeometry(.13,.65,5,12);
@@ -129,7 +129,7 @@ export class InfinityExperience {
   this.player.add(this.leftLeg,this.rightLeg,this.leftArm,this.rightArm);
   const chest=new THREE.Mesh(new THREE.CircleGeometry(.13,24),new THREE.MeshBasicMaterial({color:0x8bd2ff}));chest.position.set(0,1.7,-.425);this.player.add(chest);
   this.chestLight=new THREE.PointLight(0x62baff,2.4,7);this.chestLight.position.set(0,1.7,-.55);this.player.add(this.chestLight);
-  const belt=this.box(this.player,"UTILITY BELT",new THREE.Vector3(0,1.05,0),new THREE.Vector3(.88,.13,.62),dark);
+  this.box(this.player,"UTILITY BELT",new THREE.Vector3(0,1.05,0),new THREE.Vector3(.88,.13,.62),dark);
   const boots=this.mat(0x202b39,.48,.65);for(const side of [-1,1]){const boot=new THREE.Mesh(new THREE.BoxGeometry(.34,.2,.52),boots);boot.position.set(side*.23,.12,-.08);this.player.add(boot);}
   this.player.position.set(0,0,34);this.scene.add(this.player);
  }
@@ -168,8 +168,8 @@ export class InfinityExperience {
   else if(id==="launch"){if(!this.missions[2]!.done){this.notify("ANALYSE THE SIGNAL BEFORE LAUNCH.");return;}mission.done=true;this.completeChapter();}
   this.renderMissions();this.renderHud();this.interactTarget=null;this.prompt.classList.remove("visible");
  }
- private completeChapter(){this.finished=true;this.paused=true;this.shipLight.intensity=8;this.showNarrative("THE JOURNEY BEGINS","Coordinates are locked. The observatory falls away behind the launch window. The signal is only the first thread in a universe of unanswered questions.","I came here to find the edge of everything. I will follow the question, wherever it leads.");const btn=this.overlay.querySelector("button");if(btn){btn.textContent="CHAPTER 01 COMPLETE";btn.addEventListener("click",()=>{this.overlay.innerHTML='<section class="story-card"><div class="story-overline">CHAPTER 01 / 07 · COMPLETE</div><h2>THE QUESTION HAS BECOME A JOURNEY.</h2><p>Next destination: THE BEGINNING</p><button class="chapter-button" data-restart>REPLAY CHAPTER ONE</button></section>';});}}
- private restart(){for(const m of this.missions)m.done=false;this.player.position.set(0,0,34);this.velocity.set(0,0,0);this.finished=false;this.paused=false;this.overlay.classList.add("is-hidden");this.renderHud();this.renderMissions();}
+ private completeChapter(){this.paused=true;this.shipLight.intensity=8;this.showNarrative("THE JOURNEY BEGINS","Coordinates are locked. The observatory falls away behind the launch window. The signal is only the first thread in a universe of unanswered questions.","I came here to find the edge of everything. I will follow the question, wherever it leads.");const btn=this.overlay.querySelector("button");if(btn){btn.textContent="CHAPTER 01 COMPLETE";btn.addEventListener("click",()=>{this.overlay.innerHTML='<section class="story-card"><div class="story-overline">CHAPTER 01 / 07 · COMPLETE</div><h2>THE QUESTION HAS BECOME A JOURNEY.</h2><p>Next destination: THE BEGINNING</p><button class="chapter-button" data-restart>REPLAY CHAPTER ONE</button></section>';});}}
+ private restart(){for(const m of this.missions)m.done=false;this.player.position.set(0,0,34);this.velocity.set(0,0,0);this.paused=false;this.overlay.classList.add("is-hidden");this.renderHud();this.renderMissions();}
  private notify(s:string){this.toast.textContent=s;this.toast.classList.add("visible");window.setTimeout(()=>this.toast.classList.remove("visible"),2600);}
  private renderHud(){this.hud.innerHTML='<div class="hud-topline"><div><span class="hud-index">01 / 07</span><span class="hud-chapter">THE QUESTION</span></div><div class="hud-location">EARTH · HIGH-ALTITUDE OBSERVATORY</div><button class="hud-journal" data-archive>FIELD NOTES <span>[J]</span></button></div><div class="hud-bottomline"><span>EXPEDITION LOG <b>001</b></span><span>THE FIRST LIGHT</span></div>';this.hud.querySelector("[data-archive]")?.addEventListener("click",()=>this.showArchive());}
  private renderMissions(){const current=this.missions.find(m=>!m.done);this.missionList.innerHTML='<div class="mission-label">CURRENT OBJECTIVE</div>'+(current?'<div class="mission-title">'+current.title+'</div><div class="mission-detail">'+current.detail+'</div>':'<div class="mission-title">CHAPTER COMPLETE</div>')+'<div class="mission-steps">'+this.missions.map((m,i)=>'<span class="'+(m.done?"complete":m===current?"active":"")+'">'+(m.done?"✓":String(i+1).padStart(2,"0"))+'</span>').join("")+'</div>';}

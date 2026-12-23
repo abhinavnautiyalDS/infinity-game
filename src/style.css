@@ -1,0 +1,65 @@
+@import url("https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@300;400;500&display=swap");
+
+:root {
+  color-scheme: dark;
+  font-family: "Space Grotesk", sans-serif;
+  background: #000;
+  color: #f4f4f4;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+* { box-sizing: border-box; }
+html, body, #app { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #000; }
+#game-canvas { display: block; width: 100%; height: 100%; outline: none; }
+#interface { position: fixed; inset: 0; pointer-events: none; }
+
+.title-screen {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 24px;
+  background: radial-gradient(ellipse at 50% 42%, rgba(255,255,255,.045), transparent 48%);
+  transition: opacity 1.8s ease, transform 1.8s ease;
+}
+.title-screen.faded { opacity: 0; transform: translateY(-12px); }
+.wordmark {
+  font-size: clamp(3.2rem, 11vw, 8.5rem);
+  font-weight: 300;
+  letter-spacing: .28em;
+  padding-left: .28em;
+  line-height: 1;
+}
+.tagline {
+  margin-top: 22px;
+  font-family: "DM Mono", monospace;
+  font-size: clamp(.58rem, 1.2vw, .78rem);
+  letter-spacing: .34em;
+  color: rgba(255,255,255,.72);
+}
+.hint {
+  position: absolute;
+  bottom: 18%;
+  font-family: "DM Mono", monospace;
+  font-size: .62rem;
+  letter-spacing: .2em;
+  color: rgba(255,255,255,.46);
+}
+.controls {
+  position: absolute;
+  bottom: 7%;
+  font-family: "DM Mono", monospace;
+  font-size: .58rem;
+  letter-spacing: .12em;
+  color: rgba(255,255,255,.34);
+}
+@media (max-width: 600px) {
+  .wordmark { letter-spacing: .18em; padding-left: .18em; }
+  .tagline { letter-spacing: .2em; }
+  .hint { bottom: 20%; font-size: .5rem; }
+  .controls { bottom: 5%; font-size: .48rem; }
+}

@@ -161,7 +161,6 @@ export class InfinityGame {
   private readonly camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 220);
   private readonly renderer: THREE.WebGLRenderer;
   private readonly clock = new THREE.Clock();
-  private readonly root: HTMLDivElement;
   private readonly score = new OriginalScore();
   private readonly keys = new Set<string>();
   private readonly world = new THREE.Group();
@@ -196,13 +195,10 @@ export class InfinityGame {
   private won = false;
   private touchLeft = false;
   private touchRight = false;
-  private touchJump = false;
-  private touchDash = false;
   private lastEchoX = 0;
   private elapsed = 0;
 
   constructor(canvas: HTMLCanvasElement, root: HTMLDivElement) {
-    this.root = root;
     this.scene.background = new THREE.Color(0x000000);
     this.scene.fog = new THREE.FogExp2(0x000000, 0.012);
     this.camera.position.set(0, 4, 13);
@@ -291,10 +287,7 @@ export class InfinityGame {
       const set = (value: boolean) => {
         if (control === "left") this.touchLeft = value;
         if (control === "right") this.touchRight = value;
-        if (control === "jump") {
-          this.touchJump = value;
-          if (value) this.jumpBuffer = 0.14;
-        }
+        if (control === "jump" && value) this.jumpBuffer = 0.14;
         if (control === "dash" && value) this.tryDash();
       };
       button.addEventListener("pointerdown", (event) => { event.preventDefault(); button.setPointerCapture(event.pointerId); set(true); });
@@ -544,7 +537,7 @@ export class InfinityGame {
     this.lastEchoX += (this.x - this.lastEchoX) * (1 - Math.exp(-1.2 * dt));
     this.echo.position.set(this.lastEchoX - 2.8, this.y, -0.12);
     this.echo.visible = this.chapterIndex >= 1 && this.x > 24;
-    this.echo.material.opacity = 0.2 + Math.sin(this.elapsed * 2) * 0.08;
+    (this.echo.material as THREE.MeshBasicMaterial).opacity = 0.2 + Math.sin(this.elapsed * 2) * 0.08;
     this.fragments.forEach((f) => {
       if (!f.collected) f.mesh.rotation.y += dt * 0.9;
       if (!f.collected) f.mesh.position.y = f.y + Math.sin(this.elapsed * 2 + f.x) * 0.12;

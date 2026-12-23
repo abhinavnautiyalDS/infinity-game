@@ -35,15 +35,15 @@ export class InfinityExperience {
  private root:HTMLDivElement;
  private player=new THREE.Group();
  private leftLeg=new THREE.Group(); private rightLeg=new THREE.Group(); private leftArm=new THREE.Group(); private rightArm=new THREE.Group();
- private core:THREE.PointLight;
- private path:THREE.Mesh;
- private pathGlow:THREE.Mesh;
+ private core!:THREE.PointLight;
+ private path!:THREE.Mesh;
+ private pathGlow!:THREE.Mesh;
  private fragments:Array<{mesh:THREE.Mesh,t:number,lane:number,got:boolean}>=[];
  private hazards:Array<{mesh:THREE.Mesh,t:number,lane:number,hit:boolean}>=[];
- private stars:THREE.Points;
+ private stars!:THREE.Points;
  private planets:THREE.Group=new THREE.Group();
  private keys=new Set<string>();
- private hud:HTMLDivElement; private overlay:HTMLDivElement; private prompt:HTMLDivElement;
+ private hud!:HTMLDivElement; private overlay!:HTMLDivElement; private prompt!:HTMLDivElement;
  private t=0.02; private lane=0; private laneTarget=0; private jump=0; private jumpVelocity=0;
  private speed=.19; private dash=0; private slow=0; private elapsed=0;
  private chapter=0; private memories=0; private falls=0; private started=false; private paused=false; private complete=false;
@@ -119,7 +119,7 @@ export class InfinityExperience {
  private closeArchive(){this.archiveOpen=false;this.paused=false;this.overlay.classList.add("is-hidden");}
  private restart(){this.chapter=0;this.t=.02;this.memories=0;this.falls=0;this.abilitySet.clear();this.fragments=[];this.hazards=[];this.makeChapter();this.started=true;this.paused=false;this.overlay.classList.add("is-hidden");}
  private makeChapter(){
-  this.fragments=[];this.hazards=[];
+  this.fragments.forEach(f=>this.scene.remove(f.mesh));this.hazards.forEach(h=>this.scene.remove(h.mesh));this.fragments=[];this.hazards=[];
   const mat=new THREE.MeshBasicMaterial({color:0xffffff});
   const hazardMat=new THREE.MeshStandardMaterial({color:0x777777,emissive:0xffffff,emissiveIntensity:.12,roughness:.7});
   for(let i=0;i<3;i++){const t=.42+i*1.82;const gem=new THREE.Mesh(new THREE.OctahedronGeometry(.24,1),mat);this.scene.add(gem);this.fragments.push({mesh:gem,t,lane:(i%2===0?-.65:.65),got:false});}
@@ -144,7 +144,6 @@ export class InfinityExperience {
   this.score.update(dt);this.renderer.render(this.scene,this.camera);
  };
  private update(dt:number){
-  const c=chapters[this.chapter]!;
   const left=this.keys.has("KeyA")||this.keys.has("ArrowLeft"),right=this.keys.has("KeyD")||this.keys.has("ArrowRight");
   if(left)this.laneTarget=clamp(this.laneTarget-dt*2.6,-1.05,1.05);
   if(right)this.laneTarget=clamp(this.laneTarget+dt*2.6,-1.05,1.05);
@@ -163,7 +162,7 @@ export class InfinityExperience {
   this.hazards.forEach(h=>{const q=this.positionOnPath(h.t,h.lane,.48);h.mesh.position.copy(q);h.mesh.rotation.x+=dt*.7;h.mesh.rotation.y+=dt;if(!h.hit&&Math.abs(this.t-h.t)<.09&&Math.abs(this.lane-h.lane)<.45&&this.jump<.55){h.hit=true;this.falls++;this.t+=.22;this.jumpVelocity=2.4;this.say("The universe does not punish curiosity. Try another path.");this.renderHud();}});
   this.stars.rotation.y=this.elapsed*.003;this.planets.rotation.y=Math.sin(this.elapsed*.04)*.025;
   const camPos=p.clone().addScaledVector(tangent,-7).add(new THREE.Vector3(0,4.4,0));this.camera.position.lerp(camPos,1-Math.exp(-3.5*dt));const look=p.clone().addScaledVector(tangent,4).add(new THREE.Vector3(0,1.1,0));this.camera.lookAt(look);
-  const progress=this.t%(Math.PI*2);if(progress>.93*Math.PI*2&&this.lastMilestone!==this.chapter){this.lastMilestone=this.chapter;if(this.memories>=2)this.nextChapter();else this.say("Two more memories are hidden along this loop. Explore the path.");}
+  const progress=this.t%(Math.PI*2);if(progress>.93*Math.PI*2&&this.lastMilestone!==this.chapter){if(this.memories>=2)this.nextChapter();else{this.say("Two memories are needed. The loop gives you another chance.");this.t=.02;this.lastMilestone=this.chapter-1;}}
   if(this.t>Math.PI*2*(this.chapter+1)){this.t=.02;this.lane=0;}
   if(this.chapter===0&&this.t>.12&&this.t<.16&&this.lastMilestone<0)this.lastMilestone=0;
   if(this.hud.querySelector(".chapter-progress i"))(this.hud.querySelector(".chapter-progress i") as HTMLElement).style.width=Math.round(progress/(Math.PI*2)*100)+"%";

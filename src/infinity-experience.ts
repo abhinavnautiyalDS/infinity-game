@@ -51,7 +51,7 @@ export class InfinityExperience {
  constructor(canvas:HTMLCanvasElement,root:HTMLDivElement){
   this.root=root;this.scene.background=new THREE.Color(0x000000);this.scene.fog=new THREE.FogExp2(0x000000,.008);
   this.renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:"high-performance"});this.renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));this.renderer.setSize(innerWidth,innerHeight);this.renderer.outputColorSpace=THREE.SRGBColorSpace;this.renderer.toneMapping=THREE.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.25;
-  this.scene.add(new THREE.AmbientLight(0xffffff,.55));const key=new THREE.DirectionalLight(0xffffff,2.2);key.position.set(-8,14,8);this.scene.add(key);
+  this.camera.position.set(0,15,36);this.camera.lookAt(0,0,0);this.scene.add(new THREE.AmbientLight(0xffffff,.55));const key=new THREE.DirectionalLight(0xffffff,2.2);key.position.set(-8,14,8);this.scene.add(key);
   this.scene.add(this.planets);this.buildStars();const path=this.makePath(.38,0xffffff);const pathGlow=this.makePath(1.15,0xffffff,.11);this.scene.add(pathGlow,path);
   this.buildCharacter();this.buildWorldObjects();
   this.hud=document.createElement("div");this.hud.className="infinity-hud";root.append(this.hud);
@@ -115,7 +115,7 @@ export class InfinityExperience {
   this.overlay.classList.remove("is-hidden");
  }
  private closeArchive(){this.paused=false;this.overlay.classList.add("is-hidden");}
- private restart(){this.chapter=0;this.t=.02;this.lastMilestone=-1;this.memories=0;this.falls=0;this.fragments=[];this.hazards=[];this.makeChapter();this.started=true;this.paused=false;this.overlay.classList.add("is-hidden");}
+ private restart(){this.chapter=0;this.t=.02;this.lastMilestone=-1;this.memories=0;this.falls=0;this.makeChapter();this.started=true;this.paused=false;this.complete=false;this.overlay.classList.add("is-hidden");}
  private makeChapter(){
   this.fragments.forEach(f=>this.scene.remove(f.mesh));this.hazards.forEach(h=>this.scene.remove(h.mesh));this.fragments.forEach(f=>this.scene.remove(f.mesh));this.hazards.forEach(h=>this.scene.remove(h.mesh));this.fragments=[];this.hazards=[];
   const mat=new THREE.MeshBasicMaterial({color:0xffffff});
@@ -162,7 +162,6 @@ export class InfinityExperience {
   const camPos=p.clone().addScaledVector(tangent,-7).add(new THREE.Vector3(0,4.4,0));this.camera.position.lerp(camPos,1-Math.exp(-3.5*dt));const look=p.clone().addScaledVector(tangent,4).add(new THREE.Vector3(0,1.1,0));this.camera.lookAt(look);
   const progress=this.t%(Math.PI*2);if(progress>.93*Math.PI*2&&this.lastMilestone!==this.chapter){if(this.memories>=2)this.nextChapter();else{this.say("Two memories are needed. The loop gives you another chance.");this.t=.02;this.lastMilestone=this.chapter-1;}}
   if(this.t>Math.PI*2*(this.chapter+1)){this.t=.02;this.lane=0;}
-  if(this.chapter===0&&this.t>.12&&this.t<.16&&this.lastMilestone<0)this.lastMilestone=0;
   if(this.hud.querySelector(".chapter-progress i"))(this.hud.querySelector(".chapter-progress i") as HTMLElement).style.width=Math.round(progress/(Math.PI*2)*100)+"%";
  };
 }

@@ -16,7 +16,7 @@ export class InfinityExperience {
  private renderer:THREE.WebGLRenderer; private clock=new THREE.Clock(); private root:HTMLDivElement; private sound=new Soundscape();
  private player=new THREE.Group(); private torso!:THREE.Mesh; private helmet!:THREE.Mesh; private visor!:THREE.Mesh; private leftLeg=new THREE.Group(); private rightLeg=new THREE.Group(); private leftArm=new THREE.Group(); private rightArm=new THREE.Group(); private chestLight!:THREE.PointLight;
  private keys=new Set<string>(); private hotspots:Hotspot[]=[]; private particles:THREE.Points[]=[]; private interactTarget:Hotspot|null=null;
- private yaw=Math.PI; private pitch=.18; private cameraDistance=8; private dragging=false; private lastPointer={x:0,y:0}; private velocity=new THREE.Vector3(); private grounded=true;
+ private yaw=0; private pitch=.18; private cameraDistance=8; private dragging=false; private lastPointer={x:0,y:0}; private velocity=new THREE.Vector3(); private grounded=true;
  private hud!:HTMLDivElement; private overlay!:HTMLDivElement; private prompt!:HTMLDivElement; private toast!:HTMLDivElement; private missionList!:HTMLDivElement;
  private missions:Mission[]=[
   {id:"telescope",title:"ALIGN THE OBSERVATORY",detail:"Use the primary telescope to inspect the Andromeda field.",target:"PRIMARY TELESCOPE",done:false},
@@ -145,7 +145,7 @@ export class InfinityExperience {
   window.addEventListener("keyup",e=>this.keys.delete(e.code));
   this.renderer.domElement.addEventListener("pointerdown",e=>{if(e.button===2||e.button===0){this.dragging=true;this.lastPointer={x:e.clientX,y:e.clientY};}});
   window.addEventListener("pointerup",()=>this.dragging=false);
-  window.addEventListener("pointermove",e=>{if(!this.dragging||!this.running||this.paused)return;const dx=e.clientX-this.lastPointer.x,dy=e.clientY-this.lastPointer.y;this.lastPointer={x:e.clientX,y:e.clientY};this.yaw-=dx*.004;this.pitch=clamp(this.pitch+dy*.003,-.08,.65);});
+  window.addEventListener("pointermove",e=>{if(!this.running||this.paused)return;if(document.pointerLockElement===this.renderer.domElement){this.yaw-=e.movementX*.0035;this.pitch=clamp(this.pitch+e.movementY*.0025,-.08,.65);return;}if(!this.dragging)return;const dx=e.clientX-this.lastPointer.x,dy=e.clientY-this.lastPointer.y;this.lastPointer={x:e.clientX,y:e.clientY};this.yaw-=dx*.004;this.pitch=clamp(this.pitch+dy*.003,-.08,.65);});
   this.renderer.domElement.addEventListener("contextmenu",e=>e.preventDefault());
   this.renderer.domElement.addEventListener("wheel",e=>{this.cameraDistance=clamp(this.cameraDistance+e.deltaY*.008,4.5,13);});
   this.overlay.addEventListener("click",e=>{const el=e.target as HTMLElement;if(el.closest("[data-start]"))this.start();if(el.closest("[data-resume]"))this.pause();if(el.closest("[data-continue]"))this.continueStory();if(el.closest("[data-restart]"))this.restart();});
@@ -178,7 +178,7 @@ export class InfinityExperience {
  private updatePlayer(dt:number){
   const forward=(this.keys.has("KeyW")||this.keys.has("ArrowUp")?1:0)-(this.keys.has("KeyS")||this.keys.has("ArrowDown")?1:0);
   const strafe=(this.keys.has("KeyD")||this.keys.has("ArrowRight")?1:0)-(this.keys.has("KeyA")||this.keys.has("ArrowLeft")?1:0);
-  const direction=new THREE.Vector3(-Math.sin(this.yaw),0,-Math.cos(this.yaw));const right=new THREE.Vector3(direction.z,0,-direction.x);const move=direction.multiplyScalar(forward).add(right.multiplyScalar(strafe));if(move.lengthSq()>1)move.normalize();
+  const direction=new THREE.Vector3(-Math.sin(this.yaw),0,-Math.cos(this.yaw));const right=new THREE.Vector3(-direction.z,0,direction.x);const move=direction.multiplyScalar(forward).add(right.multiplyScalar(strafe));if(move.lengthSq()>1)move.normalize();
   const sprint=this.keys.has("ShiftLeft")||this.keys.has("ShiftRight");const maxSpeed=sprint?12:6.2;const desired=move.multiplyScalar(maxSpeed);this.velocity.x=lerp(this.velocity.x,desired.x,1-Math.exp(-9*dt));this.velocity.z=lerp(this.velocity.z,desired.z,1-Math.exp(-9*dt));
   this.player.position.x=clamp(this.player.position.x+this.velocity.x*dt,-54,54);this.player.position.z=clamp(this.player.position.z+this.velocity.z*dt,-47,47);
   this.velocity.y-=19*dt;this.player.position.y+=this.velocity.y*dt;if(this.player.position.y<=0){this.player.position.y=0;this.velocity.y=0;this.grounded=true;}

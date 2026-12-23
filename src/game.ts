@@ -438,7 +438,7 @@ export class InfinityGame {
   }
 
   private checkCollisions(previousY: number): void {
-    const halfWidth = 0.28;
+    const halfWidth = 0.18;
     const feet = this.y;
     let landed = false;
     for (const platform of this.platforms) {
@@ -529,7 +529,8 @@ export class InfinityGame {
       this.overlay.innerHTML = '<div class="dialog-card"><div class="eyebrow">MEMORY FRAGMENTS RECOVERED</div><h2>' + chapter.title + '</h2><p>' + chapter.subtitle + '</p><button class="primary-button" data-action="next">' + (this.chapterIndex === 6 ? "COMPLETE THE CYCLE" : "ENTER THE NEXT WORLD") + '</button></div>';
       this.overlay.classList.remove("hidden");
     }
-    this.dot.position.set(this.x, this.y, 0);
+    const runBob = this.grounded && Math.abs(input) > 0.08 ? Math.abs(Math.sin(this.elapsed * 13)) * 0.035 : 0;
+    this.dot.position.set(this.x, this.y + runBob, 0);
     this.body.rotation.z = THREE.MathUtils.damp(this.body.rotation.z, -input * 0.08, 8, dt);
     this.dot.rotation.y = input < -0.1 ? Math.PI : input > 0.1 ? 0 : this.dot.rotation.y;
     this.body.scale.y = 1 + Math.sin(this.elapsed * 4) * 0.012;

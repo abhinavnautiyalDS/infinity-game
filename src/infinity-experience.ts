@@ -36,8 +36,6 @@ export class InfinityExperience {
  private player=new THREE.Group();
  private leftLeg=new THREE.Group(); private rightLeg=new THREE.Group(); private leftArm=new THREE.Group(); private rightArm=new THREE.Group();
  private core!:THREE.PointLight;
- private path!:THREE.Mesh;
- private pathGlow!:THREE.Mesh;
  private fragments:Array<{mesh:THREE.Mesh,t:number,lane:number,got:boolean}>=[];
  private hazards:Array<{mesh:THREE.Mesh,t:number,lane:number,hit:boolean}>=[];
  private stars!:THREE.Points;
@@ -47,14 +45,14 @@ export class InfinityExperience {
  private t=0.02; private lane=0; private laneTarget=0; private jump=0; private jumpVelocity=0;
  private speed=.19; private dash=0; private slow=0; private elapsed=0;
  private chapter=0; private memories=0; private falls=0; private started=false; private paused=false; private complete=false;
- private abilitySet=new Set<string>(); private archiveOpen=false; private lastMilestone=0;
+ private lastMilestone=-1;
  private readonly resize=()=>{this.camera.aspect=innerWidth/innerHeight;this.camera.updateProjectionMatrix();this.renderer.setSize(innerWidth,innerHeight);this.renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));};
 
  constructor(canvas:HTMLCanvasElement,root:HTMLDivElement){
   this.root=root;this.scene.background=new THREE.Color(0x000000);this.scene.fog=new THREE.FogExp2(0x000000,.008);
   this.renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:"high-performance"});this.renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));this.renderer.setSize(innerWidth,innerHeight);this.renderer.outputColorSpace=THREE.SRGBColorSpace;this.renderer.toneMapping=THREE.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.25;
   this.scene.add(new THREE.AmbientLight(0xffffff,.55));const key=new THREE.DirectionalLight(0xffffff,2.2);key.position.set(-8,14,8);this.scene.add(key);
-  this.scene.add(this.planets);this.buildStars();this.path=this.makePath(.38,0xffffff);this.pathGlow=this.makePath(1.15,0xffffff,.11);this.scene.add(this.pathGlow,this.path);
+  this.scene.add(this.planets);this.buildStars();const path=this.makePath(.38,0xffffff);const pathGlow=this.makePath(1.15,0xffffff,.11);this.scene.add(pathGlow,path);
   this.buildCharacter();this.buildWorldObjects();
   this.hud=document.createElement("div");this.hud.className="infinity-hud";root.append(this.hud);
   this.overlay=document.createElement("div");this.overlay.className="infinity-overlay";root.append(this.overlay);
@@ -91,7 +89,7 @@ export class InfinityExperience {
   const halo=new THREE.Mesh(new THREE.TorusGeometry(5.7,.055,8,160),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.75}));halo.position.copy(black.position);halo.rotation.x=1.25;this.planets.add(halo);
  }
  private bind(){
-  window.addEventListener("keydown",e=>{this.keys.add(e.code);if(["Space","ArrowLeft","ArrowRight","ArrowUp"].includes(e.code))e.preventDefault();if(e.code==="Escape"||e.code==="KeyP")this.pause();if(e.code==="Enter"&&!this.started)this.start();if(e.code==="KeyE")this.openArchive();if(e.code==="ShiftLeft"||e.code==="ShiftRight")this.dash=.55;if(e.code==="KeyQ")this.slow=1.6;});
+  window.addEventListener("keydown",e=>{this.keys.add(e.code);if(["Space","ArrowLeft","ArrowRight","ArrowUp"].includes(e.code))e.preventDefault();if(e.code==="Escape"||e.code==="KeyP")this.pause();if(e.code==="Enter"&&!this.started)this.start();if(e.code==="KeyE")this.openArchive();if(e.code==="Space"||e.code==="ArrowUp"||e.code==="KeyW")this.jumpQueued=true;if(e.code==="KeyG"&&this.chapter>=1)this.laneTarget*=-1;if(e.code==="ShiftLeft"||e.code==="ShiftRight")this.dash=.55;if(e.code==="KeyQ")this.slow=1.6;});
   window.addEventListener("keyup",e=>this.keys.delete(e.code));
   this.overlay.addEventListener("click",e=>{const el=e.target as HTMLElement;if(el.closest("[data-start]"))this.start();if(el.closest("[data-resume]"))this.pause(false);if(el.closest("[data-archive]"))this.openArchive();if(el.closest("[data-close]"))this.closeArchive();if(el.closest("[data-restart]"))this.restart();});
   const addTouch=(name:string,action:()=>void)=>{const b=document.createElement("button");b.className="touch-action";b.textContent=name;b.addEventListener("pointerdown",e=>{e.preventDefault();action();});this.root.append(b);};
@@ -111,15 +109,15 @@ export class InfinityExperience {
  }
  private pause(force?:boolean){if(!this.started||this.complete)return;this.paused=force??!this.paused;if(this.paused){this.overlay.innerHTML='<section class="dialog-panel"><div class="overline">THE VOID IS WAITING</div><h2>PAUSED</h2><button class="light-button" data-resume>CONTINUE</button><p>Take your time. The universe will wait.</p></section>';this.overlay.classList.remove("is-hidden");}else this.overlay.classList.add("is-hidden");}
  private openArchive(){
-  if(!this.started)return;this.archiveOpen=true;this.paused=true;
+  if(!this.started)return;this.paused=true;
   const c=chapters[this.chapter]!;
   this.overlay.innerHTML='<section class="archive-panel"><div class="overline">FIELD NOTES / '+String(this.chapter+1).padStart(2,"0")+'</div><h2>'+c.science+'</h2><p>'+c.thought+'</p><div class="archive-question">'+c.question+'</div><p class="archive-small">DISCOVERIES: '+this.memories+' / 3 &nbsp; · &nbsp; ABILITY: '+c.power+'</p><button class="light-button" data-close>RETURN TO THE JOURNEY</button></section>';
   this.overlay.classList.remove("is-hidden");
  }
- private closeArchive(){this.archiveOpen=false;this.paused=false;this.overlay.classList.add("is-hidden");}
- private restart(){this.chapter=0;this.t=.02;this.memories=0;this.falls=0;this.abilitySet.clear();this.fragments=[];this.hazards=[];this.makeChapter();this.started=true;this.paused=false;this.overlay.classList.add("is-hidden");}
+ private closeArchive(){this.paused=false;this.overlay.classList.add("is-hidden");}
+ private restart(){this.chapter=0;this.t=.02;this.lastMilestone=-1;this.memories=0;this.falls=0;this.fragments=[];this.hazards=[];this.makeChapter();this.started=true;this.paused=false;this.overlay.classList.add("is-hidden");}
  private makeChapter(){
-  this.fragments.forEach(f=>this.scene.remove(f.mesh));this.hazards.forEach(h=>this.scene.remove(h.mesh));this.fragments=[];this.hazards=[];
+  this.fragments.forEach(f=>this.scene.remove(f.mesh));this.hazards.forEach(h=>this.scene.remove(h.mesh));this.fragments.forEach(f=>this.scene.remove(f.mesh));this.hazards.forEach(h=>this.scene.remove(h.mesh));this.fragments=[];this.hazards=[];
   const mat=new THREE.MeshBasicMaterial({color:0xffffff});
   const hazardMat=new THREE.MeshStandardMaterial({color:0x777777,emissive:0xffffff,emissiveIntensity:.12,roughness:.7});
   for(let i=0;i<3;i++){const t=.42+i*1.82;const gem=new THREE.Mesh(new THREE.OctahedronGeometry(.24,1),mat);this.scene.add(gem);this.fragments.push({mesh:gem,t,lane:(i%2===0?-.65:.65),got:false});}
@@ -130,7 +128,7 @@ export class InfinityExperience {
  }
  private nextChapter(){
   if(this.chapter>=6){this.finish();return;}
-  this.chapter++;this.t=.02;this.lane=0;this.laneTarget=0;this.memories=0;this.makeChapter();this.renderHud();
+  this.chapter++;this.t=.02;this.lastMilestone=this.chapter-1;this.lane=0;this.laneTarget=0;this.memories=0;this.makeChapter();this.renderHud();
   const c=chapters[this.chapter]!;this.say(c.question);this.overlay.innerHTML='<section class="dialog-panel"><div class="overline">CHAPTER 0'+(this.chapter+1)+'</div><h2>'+c.name+'</h2><p>'+c.question+'</p><button class="light-button" data-resume>CONTINUE</button></section>';this.overlay.classList.remove("is-hidden");this.paused=true;
  }
  private finish(){
@@ -148,7 +146,7 @@ export class InfinityExperience {
   if(left)this.laneTarget=clamp(this.laneTarget-dt*2.6,-1.05,1.05);
   if(right)this.laneTarget=clamp(this.laneTarget+dt*2.6,-1.05,1.05);
   this.lane=smooth(this.lane,this.laneTarget,1-Math.exp(-7*dt));
-  if((this.keys.has("Space")||this.keys.has("ArrowUp")||this.keys.has("KeyW"))&&this.jump<=.02)this.jumpVelocity=6.5;
+  if(this.jumpQueued&&this.jump<=.02){this.jumpVelocity=6.5;this.jumpQueued=false;}
   const timeScale=this.keys.has("KeyQ")||this.slow>0?.48:1;if(this.slow>0)this.slow-=dt;
   const speed=this.speed*(this.dash>0?2.4:1);if(this.dash>0)this.dash-=dt;
   this.t+=dt*speed*timeScale;

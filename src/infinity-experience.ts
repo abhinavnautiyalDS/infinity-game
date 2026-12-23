@@ -39,7 +39,7 @@ export class InfinityExperience {
  private fragments:Array<{mesh:THREE.Mesh,t:number,lane:number,got:boolean}>=[];
  private hazards:Array<{mesh:THREE.Mesh,t:number,lane:number,hit:boolean}>=[];
  private stars!:THREE.Points;
- private planets:THREE.Group=new THREE.Group();
+ private planets:THREE.Group=new THREE.Group(); private chapterEffects:THREE.Group=new THREE.Group();
  private keys=new Set<string>();
  private hud!:HTMLDivElement; private overlay!:HTMLDivElement; private prompt!:HTMLDivElement;
  private t=0.02; private jumpQueued=false; private lane=0; private laneTarget=0; private jump=0; private jumpVelocity=0;
@@ -52,8 +52,8 @@ export class InfinityExperience {
   this.root=root;this.scene.background=new THREE.Color(0x000000);this.scene.fog=new THREE.FogExp2(0x000000,.008);
   this.renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:"high-performance"});this.renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));this.renderer.setSize(innerWidth,innerHeight);this.renderer.outputColorSpace=THREE.SRGBColorSpace;this.renderer.toneMapping=THREE.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.25;
   this.camera.position.set(0,15,36);this.camera.lookAt(0,0,0);this.scene.add(new THREE.AmbientLight(0xffffff,.55));const key=new THREE.DirectionalLight(0xffffff,2.2);key.position.set(-8,14,8);this.scene.add(key);
-  this.scene.add(this.planets);this.buildStars();const path=this.makeRibbon(1.18);const pathGlow=this.makePath(1.05,0xffffff,.13);const edgeGlow=this.makePath(.045,0xffffff,.9);this.scene.add(pathGlow,path,edgeGlow);
-  this.buildCharacter();this.buildWorldObjects();this.makeChapter();
+  this.scene.add(this.planets,this.chapterEffects);this.buildStars();const path=this.makeRibbon(1.18);const pathGlow=this.makePath(1.05,0xffffff,.13);const edgeGlow=this.makePath(.045,0xffffff,.9);this.scene.add(pathGlow,path,edgeGlow);
+  this.buildCharacter();this.buildWorldObjects();this.buildChapterWorld(0);this.makeChapter();
   this.hud=document.createElement("div");this.hud.className="infinity-hud";root.append(this.hud);
   this.overlay=document.createElement("div");this.overlay.className="infinity-overlay";root.append(this.overlay);
   this.prompt=document.createElement("div");this.prompt.className="infinity-prompt";root.append(this.prompt);
@@ -92,6 +92,27 @@ export class InfinityExperience {
   this.player.add(body,head,this.leftLeg,this.rightLeg,this.leftArm,this.rightArm);
   this.core=new THREE.PointLight(0xffffff,2.2,5);this.core.position.set(0,.85,.12);this.player.add(this.core);this.scene.add(this.player);
  }
+ private buildChapterWorld(index:number){
+  this.chapterEffects.clear();
+  const white=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.42,wireframe:true});
+  if(index===0){
+   for(let i=0;i<7;i++){const ring=new THREE.Mesh(new THREE.TorusGeometry(1.2+i*.62,.012,4,120),white);ring.position.set(0,1.2-i*.18,-18-i*2);ring.rotation.x=.3;this.chapterEffects.add(ring);}
+  }else if(index===1){
+   for(let i=0;i<9;i++){const shell=new THREE.Mesh(new THREE.SphereGeometry(1+i*.85,24,16),white);shell.position.set(0,2,-20);this.chapterEffects.add(shell);}
+  }else if(index===2){
+   const hole=new THREE.Mesh(new THREE.SphereGeometry(3.8,48,36),new THREE.MeshBasicMaterial({color:0x000000}));hole.position.set(0,3,-20);this.chapterEffects.add(hole);
+   for(let i=0;i<4;i++){const disk=new THREE.Mesh(new THREE.TorusGeometry(4.8+i*.38,.045,6,160),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.72-i*.12}));disk.position.copy(hole.position);disk.rotation.set(1.15,.2+i*.22,.1);this.chapterEffects.add(disk);}
+  }else if(index===3){
+   for(let i=0;i<3;i++){const mirror=this.makePath(.055,0xffffff,.42);mirror.scale.setScalar(1.1+i*.28);mirror.position.set(0,4+i*2,-24-i*3);this.chapterEffects.add(mirror);}
+  }else if(index===4){
+   for(let i=0;i<13;i++){const arc=new THREE.Mesh(new THREE.TorusGeometry(3+i*1.2,.018,4,160),white);arc.position.set(0,2,-25-i*1.6);arc.rotation.y=i*.17;this.chapterEffects.add(arc);}
+  }else if(index===5){
+   for(let i=0;i<5;i++){const loop=this.makePath(.045,0xffffff,.65);loop.scale.setScalar(.35+i*.22);loop.position.set((i-2)*3,3+(i%2)*2,-22-i*2);this.chapterEffects.add(loop);}
+  }else{
+   const halo=new THREE.Mesh(new THREE.TorusGeometry(12,.08,8,220),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.82}));halo.position.set(0,4,-26);halo.rotation.x=1.15;this.chapterEffects.add(halo);
+   const infinity=this.makePath(.09,0xffffff,.85);infinity.scale.setScalar(1.45);infinity.position.set(0,5,-30);this.chapterEffects.add(infinity);
+  }
+ }
  private buildWorldObjects(){
   const ringMat=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.38});
   const worlds=[{p:new THREE.Vector3(-22,10,-42),r:5},{p:new THREE.Vector3(20,16,-65),r:7},{p:new THREE.Vector3(34,-8,-40),r:3.8},{p:new THREE.Vector3(-38,-13,-72),r:5.5}];
@@ -126,7 +147,7 @@ export class InfinityExperience {
   this.overlay.classList.remove("is-hidden");
  }
  private closeArchive(){this.paused=false;this.overlay.classList.add("is-hidden");}
- private restart(){this.chapter=0;this.t=.02;this.lastMilestone=-1;this.gravityInverted=false;this.memories=0;this.falls=0;this.makeChapter();this.started=true;this.paused=false;this.complete=false;this.overlay.classList.add("is-hidden");}
+ private restart(){this.chapter=0;this.t=.02;this.lastMilestone=-1;this.gravityInverted=false;this.buildChapterWorld(0);this.memories=0;this.falls=0;this.makeChapter();this.started=true;this.paused=false;this.complete=false;this.overlay.classList.add("is-hidden");}
  private makeChapter(){
   this.fragments.forEach(f=>this.scene.remove(f.mesh));this.hazards.forEach(h=>this.scene.remove(h.mesh));this.fragments.forEach(f=>this.scene.remove(f.mesh));this.hazards.forEach(h=>this.scene.remove(h.mesh));this.fragments=[];this.hazards=[];
   const mat=new THREE.MeshBasicMaterial({color:0xffffff});
@@ -139,7 +160,7 @@ export class InfinityExperience {
  }
  private nextChapter(){
   if(this.chapter>=6){this.finish();return;}
-  this.chapter++;this.t=.02;this.gravityInverted=false;this.lastMilestone=this.chapter-1;this.lane=0;this.laneTarget=0;this.memories=0;this.makeChapter();this.renderHud();
+  this.chapter++;this.t=.02;this.gravityInverted=false;this.buildChapterWorld(this.chapter);this.lastMilestone=this.chapter-1;this.lane=0;this.laneTarget=0;this.memories=0;this.makeChapter();this.renderHud();
   const c=chapters[this.chapter]!;this.say("ABILITY DISCOVERED: "+c.power);this.overlay.innerHTML='<section class="dialog-panel"><div class="overline">CHAPTER 0'+(this.chapter+1)+'</div><h2>'+c.name+'</h2><p>'+c.question+'</p><button class="light-button" data-resume>CONTINUE</button></section>';this.overlay.classList.remove("is-hidden");this.paused=true;
  }
  private finish(){

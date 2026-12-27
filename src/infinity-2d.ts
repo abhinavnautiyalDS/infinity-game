@@ -117,27 +117,27 @@ export class Infinity2D {
   if(Math.floor(this.time*2)%2===0)this.updateHud();
  }
  private draw(){
-  const c=this.ctx,w=this.width,h=this.height;const scale=Math.min(w/1280,h/720);const groundY=h*.82;
+  const c=this.ctx,w=this.width,h=this.height;const groundY=h*.82;
   c.clearRect(0,0,w,h);c.fillStyle="#05060a";c.fillRect(0,0,w,h);
   const sec=this.sections[Math.max(0,this.currentSection())]??this.sections[0]!;const sx=this.camera;
   const grad=c.createLinearGradient(0,0,0,h);grad.addColorStop(0,"#020307");grad.addColorStop(.68,sec.sky);grad.addColorStop(1,"#090b12");c.fillStyle=grad;c.fillRect(0,0,w,h);
   // Deep parallax star field.
   for(const p of this.particles){const x=((p.x-sx*.08)%12000+12000)%12000/w* w;const px=(x-sx*.08%w+w)%w;const py=p.y/h* h*.74;c.globalAlpha=p.alpha*(.75+.25*Math.sin(this.time*p.speed*.15+p.x));c.fillStyle="#e9edf5";c.beginPath();c.arc(px,py,p.r,0,Math.PI*2);c.fill();}c.globalAlpha=1;
-  this.drawCelestial(c,sec,sx,w,h);
-  this.drawParallax(c,sx,w,h,groundY);
+  this.drawCelestial(c,sec,w,h);
+  this.drawParallax(c,sx,w,groundY);
   this.drawLandmarks(c,sx,groundY);
   this.drawPlatforms(c,sx,groundY);
   this.drawMote(c,this.player.x-sx,this.player.y,groundY);
-  this.drawForeground(c,sx,groundY,w,h);
+  this.drawForeground(c,sx,groundY,w);
  }
- private drawCelestial(c:CanvasRenderingContext2D,s:Section,sx:number,w:number,h:number){
+ private drawCelestial(c:CanvasRenderingContext2D,s:Section,w:number,h:number){
   const moonY=h*.22; if(s.id==="moon"||s.id==="shadow"||s.id==="relay"){c.save();c.fillStyle="#bfc4ce";c.shadowColor="#fff";c.shadowBlur=26;c.beginPath();c.arc(w*.77,moonY,Math.min(w,h)*.095,0,Math.PI*2);c.fill();c.shadowBlur=0;c.fillStyle="#777d88";for(let i=0;i<8;i++){c.beginPath();c.arc(w*.73+(i*31%90),moonY-25+(i*23%65),4+i%3,0,Math.PI*2);c.fill();}c.restore();return;}
   if(s.id==="roof"||s.id==="village"||s.id==="hill"){c.save();c.fillStyle="#d9dde5";c.globalAlpha=.9;c.beginPath();c.arc(w*.78,moonY,42,0,Math.PI*2);c.fill();c.fillStyle="#9ca3af";c.globalAlpha=.25;c.beginPath();c.arc(w*.765,moonY-10,10,0,Math.PI*2);c.arc(w*.8,moonY+12,7,0,Math.PI*2);c.fill();c.restore();}
   if(s.id==="observatory"){c.save();c.strokeStyle="rgba(155,123,255,.38)";c.lineWidth=1;for(let i=0;i<7;i++){c.beginPath();c.ellipse(w*.77,h*.24,70+i*18,20+i*8,-.35,0,Math.PI*2);c.stroke();}c.restore();}
   if(s.id==="shadow"){c.fillStyle="rgba(90,169,255,.12)";c.fillRect(0,0,w,h);}
   if(s.id==="relay"){c.strokeStyle="rgba(90,169,255,.25)";for(let i=0;i<6;i++){c.beginPath();c.arc(w*.77,moonY,75+i*20,0,Math.PI*2);c.stroke();}}
  }
- private drawParallax(c:CanvasRenderingContext2D,sx:number,w:number,h:number,gy:number){
+ private drawParallax(c:CanvasRenderingContext2D,sx:number,w:number,gy:number){
   c.save();c.translate(-sx*.22,0);c.fillStyle="#10131b";c.beginPath();c.moveTo(sx*.22,gy);for(let x=0;x<14000;x+=140)c.lineTo(x,gy-70-Math.sin(x*.002)*35-Math.cos(x*.006)*22);c.lineTo(14000,gy);c.closePath();c.fill();
   // village silhouettes only in the home sections
   const s=this.sections[Math.max(0,this.currentSection())]!;
@@ -183,6 +183,6 @@ export class Infinity2D {
   c.shadowBlur=0;c.fillStyle="#a9b0bf";c.fillRect(-15,-43,5,18);c.restore();
  }
  private drawAma(c:CanvasRenderingContext2D,x:number,y:number){c.save();c.translate(x,y);c.fillStyle="#c8c4bd";c.beginPath();c.arc(12,0,12,0,7);c.fill();c.fillRect(2,12,20,42);c.strokeStyle="#c8c4bd";c.lineWidth=5;c.beginPath();c.moveTo(5,53);c.lineTo(3,79);c.moveTo(19,53);c.lineTo(22,79);c.stroke();c.fillStyle="#ffb347";c.shadowColor="#ffb347";c.shadowBlur=18;c.beginPath();c.arc(30,38,5,0,7);c.fill();c.restore();}
- private drawForeground(c:CanvasRenderingContext2D,sx:number,gy:number,w:number,h:number){const s=this.sections[Math.max(0,this.currentSection())]!;if(s.x<6300){c.fillStyle="#0b0d13";for(let i=0;i<50;i++){const x=((i*57-sx*1.05)%w+w)%w;c.fillRect(x,gy-5-(i*17%20),2,5+(i%3)*4);}}if(s.x>=6300){c.strokeStyle="rgba(217,221,229,.12)";for(let i=0;i<16;i++){const x=((i*110-sx*.8)%w+w)%w;c.beginPath();c.arc(x,gy+20,15+i%4*8,0,Math.PI);c.stroke();}}}
+ private drawForeground(c:CanvasRenderingContext2D,sx:number,gy:number,w:number){const s=this.sections[Math.max(0,this.currentSection())]!;if(s.x<6300){c.fillStyle="#0b0d13";for(let i=0;i<50;i++){const x=((i*57-sx*1.05)%w+w)%w;c.fillRect(x,gy-5-(i*17%20),2,5+(i%3)*4);}}if(s.x>=6300){c.strokeStyle="rgba(217,221,229,.12)";for(let i=0;i<16;i++){const x=((i*110-sx*.8)%w+w)%w;c.beginPath();c.arc(x,gy+20,15+i%4*8,0,Math.PI);c.stroke();}}}
  private frame=(now:number)=>{const dt=Math.min((now-this.last)/1000||0,.033);this.last=now;this.update(dt);this.draw();requestAnimationFrame(this.frame);};
 }

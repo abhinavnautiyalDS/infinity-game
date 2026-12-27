@@ -2,18 +2,18 @@ type Section = { id:string; name:string; x:number; width:number; ground:number; 
 type Landmark = { id:string; x:number; y:number; w:number; h:number; kind:string; label:string; detail:string };
 type JournalEntry = { title:string; text:string; status:"KNOWN"|"PROPOSED"|"IMAGINED" };
 
-const W=1280,H=720,GRAVITY=1700;
+const GRAVITY=1700;
 const clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(b,n));
 const mix=(a:number,b:number,t:number)=>a+(b-a)*t;
 
 export class Infinity2D {
  private ctx:CanvasRenderingContext2D; private width=innerWidth; private height=innerHeight; private dpr=1;
- private raf=0; private last=0; private time=0; private started=false; private paused=false; private ended=false;
- private keys=new Set<string>(); private camera=0; private world=0; private player={x:90,y:0,vx:0,vy:0,w:27,h:54,onGround:false,facing:1};
+ private last=0; private time=0; private started=false; private paused=false; private ended=false;
+ private keys=new Set<string>(); private camera=0; private player={x:90,y:0,vx:0,vy:0,w:27,h:54,onGround:false,facing:1};
  private left=false; private right=false; private jumpQueued=false; private interactQueued=false;
  private overlay:HTMLDivElement; private hud:HTMLDivElement; private prompt:HTMLDivElement; private toast:HTMLDivElement; private root:HTMLDivElement;
  private canvas:HTMLCanvasElement; private audio:AudioContext|null=null; private journal:JournalEntry[]=[];
- private section=0; private objective=0; private discoveries=0; private air=100; private glow=100; private checkpoint=90;
+ private objective=0; private discoveries=0; private air=100; private glow=100; private checkpoint=90;
  private landmarks:Landmark[]=[]; private platforms:{x:number;y:number;w:number;h:number}[]=[]; private particles:{x:number;y:number;r:number;alpha:number;speed:number}[]=[];
  private sections:Section[]=[
   {id:"roof",name:"THE ROOF",x:0,width:1150,ground:590,sky:"#05060a",accent:"#ffb347"},
@@ -116,7 +116,7 @@ export class Infinity2D {
   const near=this.landmarkNear();if(near){this.prompt.innerHTML='<span>E</span><div><b>'+near.label+'</b><small>'+near.detail+'</small></div>';this.prompt.classList.add("visible");}else this.prompt.classList.remove("visible");
   if(Math.floor(this.time*2)%2===0)this.updateHud();
  }
- private draw(dt:number){
+ private draw(){
   const c=this.ctx,w=this.width,h=this.height;const scale=Math.min(w/1280,h/720);const groundY=h*.82;
   c.clearRect(0,0,w,h);c.fillStyle="#05060a";c.fillRect(0,0,w,h);
   const sec=this.sections[Math.max(0,this.currentSection())]??this.sections[0]!;const sx=this.camera;
@@ -131,7 +131,7 @@ export class Infinity2D {
   this.drawForeground(c,sx,groundY,w,h);
  }
  private drawCelestial(c:CanvasRenderingContext2D,s:Section,sx:number,w:number,h:number){
-  const x=(s.x+800-sx*.3);const moonY=h*.22; if(s.id==="moon"||s.id==="shadow"||s.id==="relay"){c.save();c.fillStyle="#bfc4ce";c.shadowColor="#fff";c.shadowBlur=26;c.beginPath();c.arc(w*.77,moonY,Math.min(w,h)*.095,0,Math.PI*2);c.fill();c.shadowBlur=0;c.fillStyle="#777d88";for(let i=0;i<8;i++){c.beginPath();c.arc(w*.73+(i*31%90),moonY-25+(i*23%65),4+i%3,0,Math.PI*2);c.fill();}c.restore();return;}
+  const moonY=h*.22; if(s.id==="moon"||s.id==="shadow"||s.id==="relay"){c.save();c.fillStyle="#bfc4ce";c.shadowColor="#fff";c.shadowBlur=26;c.beginPath();c.arc(w*.77,moonY,Math.min(w,h)*.095,0,Math.PI*2);c.fill();c.shadowBlur=0;c.fillStyle="#777d88";for(let i=0;i<8;i++){c.beginPath();c.arc(w*.73+(i*31%90),moonY-25+(i*23%65),4+i%3,0,Math.PI*2);c.fill();}c.restore();return;}
   if(s.id==="roof"||s.id==="village"||s.id==="hill"){c.save();c.fillStyle="#d9dde5";c.globalAlpha=.9;c.beginPath();c.arc(w*.78,moonY,42,0,Math.PI*2);c.fill();c.fillStyle="#9ca3af";c.globalAlpha=.25;c.beginPath();c.arc(w*.765,moonY-10,10,0,Math.PI*2);c.arc(w*.8,moonY+12,7,0,Math.PI*2);c.fill();c.restore();}
   if(s.id==="observatory"){c.save();c.strokeStyle="rgba(155,123,255,.38)";c.lineWidth=1;for(let i=0;i<7;i++){c.beginPath();c.ellipse(w*.77,h*.24,70+i*18,20+i*8,-.35,0,Math.PI*2);c.stroke();}c.restore();}
   if(s.id==="shadow"){c.fillStyle="rgba(90,169,255,.12)";c.fillRect(0,0,w,h);}
@@ -184,5 +184,5 @@ export class Infinity2D {
  }
  private drawAma(c:CanvasRenderingContext2D,x:number,y:number){c.save();c.translate(x,y);c.fillStyle="#c8c4bd";c.beginPath();c.arc(12,0,12,0,7);c.fill();c.fillRect(2,12,20,42);c.strokeStyle="#c8c4bd";c.lineWidth=5;c.beginPath();c.moveTo(5,53);c.lineTo(3,79);c.moveTo(19,53);c.lineTo(22,79);c.stroke();c.fillStyle="#ffb347";c.shadowColor="#ffb347";c.shadowBlur=18;c.beginPath();c.arc(30,38,5,0,7);c.fill();c.restore();}
  private drawForeground(c:CanvasRenderingContext2D,sx:number,gy:number,w:number,h:number){const s=this.sections[Math.max(0,this.currentSection())]!;if(s.x<6300){c.fillStyle="#0b0d13";for(let i=0;i<50;i++){const x=((i*57-sx*1.05)%w+w)%w;c.fillRect(x,gy-5-(i*17%20),2,5+(i%3)*4);}}if(s.x>=6300){c.strokeStyle="rgba(217,221,229,.12)";for(let i=0;i<16;i++){const x=((i*110-sx*.8)%w+w)%w;c.beginPath();c.arc(x,gy+20,15+i%4*8,0,Math.PI);c.stroke();}}}
- private frame=(now:number)=>{const dt=Math.min((now-this.last)/1000||0,.033);this.last=now;this.update(dt);this.draw(dt);this.raf=requestAnimationFrame(this.frame);};
+ private frame=(now:number)=>{const dt=Math.min((now-this.last)/1000||0,.033);this.last=now;this.update(dt);this.draw();requestAnimationFrame(this.frame);};
 }

@@ -41,7 +41,7 @@ export class Infinity2D {
   this.hud=document.createElement("div");this.hud.className="infinity-hud";root.append(this.hud);
   this.prompt=document.createElement("div");this.prompt.className="infinity-prompt";root.append(this.prompt);
   this.toast=document.createElement("div");this.toast.className="infinity-toast";root.append(this.toast);
-  this.buildWorld();this.bind();this.resize();addEventListener("resize",this.resize);this.showTitle();this.draw(0);
+  this.buildWorld();this.bind();this.resize();addEventListener("resize",this.resize);this.showTitle();this.draw();
  }
  private resize=()=>{this.width=innerWidth;this.height=innerHeight;this.dpr=Math.min(devicePixelRatio||1,2);this.canvas.width=Math.floor(this.width*this.dpr);this.canvas.height=Math.floor(this.height*this.dpr);this.canvas.style.width=this.width+"px";this.canvas.style.height=this.height+"px";this.ctx.setTransform(this.dpr,0,0,this.dpr,0,0);};
  private buildWorld(){
@@ -124,7 +124,7 @@ export class Infinity2D {
   // Deep parallax star field.
   for(const p of this.particles){const x=((p.x-sx*.08)%12000+12000)%12000/w* w;const px=(x-sx*.08%w+w)%w;const py=p.y/h* h*.74;c.globalAlpha=p.alpha*(.75+.25*Math.sin(this.time*p.speed*.15+p.x));c.fillStyle="#e9edf5";c.beginPath();c.arc(px,py,p.r,0,Math.PI*2);c.fill();}c.globalAlpha=1;
   this.drawCelestial(c,sec,w,h);
-  this.drawParallax(c,sx,w,groundY);
+  this.drawParallax(c,sx,groundY);
   this.drawLandmarks(c,sx,groundY);
   this.drawPlatforms(c,sx,groundY);
   this.drawMote(c,this.player.x-sx,this.player.y,groundY);
@@ -137,7 +137,7 @@ export class Infinity2D {
   if(s.id==="shadow"){c.fillStyle="rgba(90,169,255,.12)";c.fillRect(0,0,w,h);}
   if(s.id==="relay"){c.strokeStyle="rgba(90,169,255,.25)";for(let i=0;i<6;i++){c.beginPath();c.arc(w*.77,moonY,75+i*20,0,Math.PI*2);c.stroke();}}
  }
- private drawParallax(c:CanvasRenderingContext2D,sx:number,w:number,gy:number){
+ private drawParallax(c:CanvasRenderingContext2D,sx:number,gy:number){
   c.save();c.translate(-sx*.22,0);c.fillStyle="#10131b";c.beginPath();c.moveTo(sx*.22,gy);for(let x=0;x<14000;x+=140)c.lineTo(x,gy-70-Math.sin(x*.002)*35-Math.cos(x*.006)*22);c.lineTo(14000,gy);c.closePath();c.fill();
   // village silhouettes only in the home sections
   const s=this.sections[Math.max(0,this.currentSection())]!;

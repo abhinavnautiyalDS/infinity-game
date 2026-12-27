@@ -13,7 +13,7 @@ export class Infinity2D {
  private left=false; private right=false; private jumpQueued=false; private interactQueued=false;
  private overlay:HTMLDivElement; private hud:HTMLDivElement; private prompt:HTMLDivElement; private toast:HTMLDivElement; private root:HTMLDivElement;
  private canvas:HTMLCanvasElement; private audio:AudioContext|null=null; private journal:JournalEntry[]=[];
- private objective=0; private discoveries=0; private air=100; private glow=100; private checkpoint=90;
+ private objective=0; private lastHudSection=-1; private discoveries=0; private air=100; private glow=100; private checkpoint=90;
  private landmarks:Landmark[]=[]; private platforms:{x:number;y:number;w:number;h:number}[]=[]; private particles:{x:number;y:number;r:number;alpha:number;speed:number}[]=[];
  private sections:Section[]=[
   {id:"roof",name:"THE ROOF",x:0,width:1150,ground:590,sky:"#05060a",accent:"#ffb347"},
@@ -102,7 +102,7 @@ export class Infinity2D {
   this.time+=dt;if(!this.started||this.paused||this.ended)return;
   const left=this.keys.has("ArrowLeft")||this.keys.has("KeyA")||this.left,right=this.keys.has("ArrowRight")||this.keys.has("KeyD")||this.right;
   const dir=(right?1:0)-(left?1:0);if(dir)this.player.facing=dir;
-  const sec=this.currentSection();const lowGravity=sec>=5;const accel=lowGravity?520:1800;const max=lowGravity?220:300;
+  const sec=this.currentSection();if(sec!==this.lastHudSection){this.lastHudSection=sec;this.updateHud();}const lowGravity=sec>=5;const accel=lowGravity?520:1800;const max=lowGravity?220:300;
   this.player.vx=mix(this.player.vx,dir*max,1-Math.exp(-accel/450*dt));if(!dir)this.player.vx*=Math.exp(-5*dt);
   if(this.jumpQueued){if(this.player.onGround){this.player.vy=lowGravity?-570:-690;this.player.onGround=false;this.playTone(210,.12);}else if(lowGravity&&this.glow>5){this.player.vy-=210;this.glow-=4;}}
   this.jumpQueued=false;

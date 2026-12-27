@@ -63,9 +63,9 @@ export class Infinity2D {
   add("signal",11200,430,60,70,"signal","THE SIGNAL","Tune the repeating pulse.");
   for(let i=0;i<150;i++)this.particles.push({x:Math.random()*12000,y:Math.random()*480,r:.4+Math.random()*1.5,alpha:.12+Math.random()*.65,speed:2+Math.random()*9});
   this.hazards=[
-   {x:2580,y:475,r:23,speed:1.5,phase:0,kind:"drone"},{x:6960,y:455,r:28,speed:1.9,phase:1,kind:"asteroid"},
-   {x:7770,y:405,r:20,speed:2.4,phase:2,kind:"asteroid"},{x:8390,y:470,r:34,speed:1.3,phase:3,kind:"asteroid"},
-   {x:9760,y:420,r:25,speed:2.1,phase:4,kind:"debris"},{x:10520,y:455,r:31,speed:1.7,phase:5,kind:"debris"}
+   {x:2580,y:520,r:23,speed:1.5,phase:0,kind:"drone"},{x:6960,y:515,r:28,speed:1.9,phase:1,kind:"asteroid"},
+   {x:7770,y:500,r:20,speed:2.4,phase:2,kind:"asteroid"},{x:8390,y:520,r:34,speed:1.3,phase:3,kind:"asteroid"},
+   {x:9760,y:510,r:25,speed:2.1,phase:4,kind:"debris"},{x:10520,y:515,r:31,speed:1.7,phase:5,kind:"debris"}
   ];
   this.platforms=[
    {x:0,y:590,w:1150,h:160},{x:1180,y:590,w:1270,h:160},{x:2480,y:590,w:1400,h:160},{x:3930,y:590,w:1400,h:160},{x:5380,y:590,w:920,h:160},
@@ -146,6 +146,7 @@ export class Infinity2D {
   this.drawParallax(c,sx,groundY);
   this.drawLandmarks(c,sx,groundY);
   this.drawPlatforms(c,sx,groundY);
+  this.drawHazards(c,sx,groundY);
   this.drawMote(c,this.player.x-sx,this.player.y,groundY);
   this.drawForeground(c,sx,groundY,w);
  }

@@ -150,11 +150,25 @@ export class Infinity2D {
   this.drawForeground(c,sx,groundY,w);
  }
  private drawCelestial(c:CanvasRenderingContext2D,s:Section,w:number,h:number){
-  const moonY=h*.22; if(s.id==="moon"||s.id==="shadow"||s.id==="relay"){c.save();c.fillStyle="#bfc4ce";c.shadowColor="#fff";c.shadowBlur=26;c.beginPath();c.arc(w*.77,moonY,Math.min(w,h)*.095,0,Math.PI*2);c.fill();c.shadowBlur=0;c.fillStyle="#777d88";for(let i=0;i<8;i++){c.beginPath();c.arc(w*.73+(i*31%90),moonY-25+(i*23%65),4+i%3,0,Math.PI*2);c.fill();}c.restore();return;}
-  if(s.id==="roof"||s.id==="village"||s.id==="hill"){c.save();c.fillStyle="#d9dde5";c.globalAlpha=.9;c.beginPath();c.arc(w*.78,moonY,42,0,Math.PI*2);c.fill();c.fillStyle="#9ca3af";c.globalAlpha=.25;c.beginPath();c.arc(w*.765,moonY-10,10,0,Math.PI*2);c.arc(w*.8,moonY+12,7,0,Math.PI*2);c.fill();c.restore();}
-  if(s.id==="observatory"){c.save();c.strokeStyle="rgba(155,123,255,.38)";c.lineWidth=1;for(let i=0;i<7;i++){c.beginPath();c.ellipse(w*.77,h*.24,70+i*18,20+i*8,-.35,0,Math.PI*2);c.stroke();}c.restore();}
-  if(s.id==="shadow"){c.fillStyle="rgba(90,169,255,.12)";c.fillRect(0,0,w,h);}
-  if(s.id==="relay"){c.strokeStyle="rgba(90,169,255,.25)";for(let i=0;i<6;i++){c.beginPath();c.arc(w*.77,moonY,75+i*20,0,Math.PI*2);c.stroke();}}
+  const cx=w*.76,cy=h*.25;
+  if(s.id==="roof"||s.id==="village"||s.id==="hill"){
+   // A distant spiral galaxy: the first impossible scale Mote tries to understand.
+   c.save();c.translate(cx,cy);c.rotate(-.24);c.scale(1,.48);
+   const halo=c.createRadialGradient(0,0,8,0,0,Math.min(w,h)*.34);halo.addColorStop(0,"rgba(210,224,255,.24)");halo.addColorStop(.22,"rgba(105,142,205,.12)");halo.addColorStop(1,"rgba(5,8,18,0)");
+   c.fillStyle=halo;c.beginPath();c.arc(0,0,Math.min(w,h)*.34,0,Math.PI*2);c.fill();
+   for(let arm=0;arm<3;arm++){c.save();c.rotate(arm*Math.PI*2/3);c.strokeStyle=arm===1?"rgba(175,205,255,.28)":"rgba(220,230,255,.18)";c.lineWidth=3;c.shadowColor="#9bc8ff";c.shadowBlur=18;c.beginPath();for(let t=.12;t<5.4;t+=.035){const r=7+t*12;const x=Math.cos(t)*r,y=Math.sin(t)*r;if(t===.12)c.moveTo(x,y);else c.lineTo(x,y);}c.stroke();c.restore();}
+   const core=c.createRadialGradient(0,0,1,0,0,58);core.addColorStop(0,"#f3f6ff");core.addColorStop(.12,"rgba(190,215,255,.92)");core.addColorStop(.38,"rgba(120,160,220,.4)");core.addColorStop(1,"rgba(120,160,220,0)");
+   c.fillStyle=core;c.shadowColor="#d8e7ff";c.shadowBlur=26;c.beginPath();c.arc(0,0,58,0,Math.PI*2);c.fill();c.restore();
+   // Nearby pale moon and a tiny orbiting world.
+   c.save();c.fillStyle="#cbd3e2";c.shadowColor="#dce8ff";c.shadowBlur=20;c.beginPath();c.arc(w*.18,h*.25,Math.min(w,h)*.045,0,Math.PI*2);c.fill();c.shadowBlur=0;c.fillStyle="rgba(80,94,118,.28)";c.beginPath();c.arc(w*.165,h*.23,8,0,Math.PI*2);c.arc(w*.195,h*.27,5,0,Math.PI*2);c.fill();c.restore();
+  }else if(s.id==="observatory"){
+   c.save();c.translate(w*.76,h*.25);for(let i=0;i<8;i++){c.strokeStyle="rgba(155,123,255,.24)";c.lineWidth=1;c.beginPath();c.ellipse(0,0,70+i*18,24+i*9,-.35,0,Math.PI*2);c.stroke();}
+   const g=c.createRadialGradient(-18,-18,3,0,0,62);g.addColorStop(0,"#c8c8e8");g.addColorStop(.35,"#565a7a");g.addColorStop(1,"#111421");c.fillStyle=g;c.beginPath();c.arc(0,0,42,0,Math.PI*2);c.fill();c.restore();
+  }else{
+   // Earth hangs above the lunar horizon; rings of faint orbital dust.
+   c.save();c.translate(w*.77,h*.24);c.fillStyle="#9bbbd5";c.shadowColor="#83caff";c.shadowBlur=34;c.beginPath();c.arc(0,0,Math.min(w,h)*.105,0,Math.PI*2);c.fill();c.shadowBlur=0;
+   c.fillStyle="#263c54";c.beginPath();c.arc(-12,-9,Math.min(w,h)*.09,0,Math.PI*2);c.fill();c.globalAlpha=.5;c.strokeStyle="#d7eaff";c.lineWidth=1;for(let i=0;i<5;i++){c.beginPath();c.ellipse(0,0,Math.min(w,h)*(.13+i*.025),Math.min(w,h)*(.035+i*.009),-.18,0,Math.PI*2);c.stroke();}c.restore();
+  }
  }
  private drawParallax(c:CanvasRenderingContext2D,sx:number,gy:number){
   c.save();c.translate(-sx*.22,0);c.fillStyle="#10131b";c.beginPath();c.moveTo(sx*.22,gy);for(let x=0;x<14000;x+=140)c.lineTo(x,gy-70-Math.sin(x*.002)*35-Math.cos(x*.006)*22);c.lineTo(14000,gy);c.closePath();c.fill();

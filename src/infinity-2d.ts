@@ -9,7 +9,7 @@ const mix=(a:number,b:number,t:number)=>a+(b-a)*t;
 export class Infinity2D {
  private ctx:CanvasRenderingContext2D; private width=innerWidth; private height=innerHeight; private dpr=1;
  private last=0; private time=0; private started=false; private paused=false; private ended=false;
- private keys=new Set<string>(); private camera=0; private player={x:90,y:0,vx:0,vy:0,w:27,h:54,onGround:false,facing:1};
+ private keys=new Set<string>(); private camera=0; private player={x:90,y:536,vx:0,vy:0,w:27,h:54,onGround:true,facing:1};
  private left=false; private right=false; private jumpQueued=false; private interactQueued=false;
  private overlay:HTMLDivElement; private hud:HTMLDivElement; private prompt:HTMLDivElement; private toast:HTMLDivElement; private root:HTMLDivElement;
  private canvas:HTMLCanvasElement; private audio:AudioContext|null=null; private journal:JournalEntry[]=[];

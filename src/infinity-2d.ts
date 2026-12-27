@@ -13,7 +13,7 @@ export class Infinity2D {
  private left=false; private right=false; private jumpQueued=false; private interactQueued=false;
  private overlay:HTMLDivElement; private hud:HTMLDivElement; private prompt:HTMLDivElement; private toast:HTMLDivElement; private root:HTMLDivElement;
  private canvas:HTMLCanvasElement; private audio:AudioContext|null=null; private journal:JournalEntry[]=[];
- private objective=0; private lastHudSection=-1; private discoveries=0; private air=100; private glow=100; private checkpoint=90;
+ private objective=0; private lastHudSection=-1; private discoveries=0; private air=100; private glow=100; private checkpoint=90; private damageCooldown=0; private hazards:{x:number;y:number;r:number;speed:number;phase:number;kind:string}[]=[];
  private landmarks:Landmark[]=[]; private platforms:{x:number;y:number;w:number;h:number}[]=[]; private particles:{x:number;y:number;r:number;alpha:number;speed:number}[]=[];
  private sections:Section[]=[
   {id:"roof",name:"THE ROOF",x:0,width:1150,ground:590,sky:"#05060a",accent:"#ffb347"},
@@ -61,7 +61,12 @@ export class Infinity2D {
   add("beacon",9240,500,70,90,"beacon","LUNAR BEACON","Restore air and Glow here.");
   add("relay",10800,450,120,130,"relay","ORBITAL RELAY","Align the three antenna arms.");
   add("signal",11200,430,60,70,"signal","THE SIGNAL","Tune the repeating pulse.");
-  for(let i=0;i<90;i++)this.particles.push({x:Math.random()*12000,y:Math.random()*480,r:.4+Math.random()*1.5,alpha:.12+Math.random()*.65,speed:2+Math.random()*9});
+  for(let i=0;i<150;i++)this.particles.push({x:Math.random()*12000,y:Math.random()*480,r:.4+Math.random()*1.5,alpha:.12+Math.random()*.65,speed:2+Math.random()*9});
+  this.hazards=[
+   {x:2580,y:475,r:23,speed:1.5,phase:0,kind:"drone"},{x:6960,y:455,r:28,speed:1.9,phase:1,kind:"asteroid"},
+   {x:7770,y:405,r:20,speed:2.4,phase:2,kind:"asteroid"},{x:8390,y:470,r:34,speed:1.3,phase:3,kind:"asteroid"},
+   {x:9760,y:420,r:25,speed:2.1,phase:4,kind:"debris"},{x:10520,y:455,r:31,speed:1.7,phase:5,kind:"debris"}
+  ];
   this.platforms=[
    {x:0,y:590,w:1150,h:160},{x:1180,y:590,w:1270,h:160},{x:2480,y:590,w:1400,h:160},{x:3930,y:590,w:1400,h:160},{x:5380,y:590,w:920,h:160},
    {x:6320,y:590,w:430,h:160},{x:6810,y:545,w:180,h:28},{x:7040,y:500,w:190,h:28},{x:7290,y:550,w:190,h:28},{x:7540,y:590,w:500,h:160},
@@ -106,7 +111,7 @@ export class Infinity2D {
  }
  private discover(title:string,text:string,status:"KNOWN"|"PROPOSED"|"IMAGINED"){if(this.journal.some(j=>j.title===title))return;this.journal.push({title,text,status});this.discoveries++;this.updateHud();}
  private update(dt:number){
-  this.time+=dt;if(!this.started||this.paused||this.ended)return;
+  this.time+=dt;this.damageCooldown=Math.max(0,this.damageCooldown-dt);if(!this.started||this.paused||this.ended)return;
   const left=this.keys.has("ArrowLeft")||this.keys.has("KeyA")||this.left,right=this.keys.has("ArrowRight")||this.keys.has("KeyD")||this.right;
   const dir=(right?1:0)-(left?1:0);if(dir)this.player.facing=dir;
   const sec=this.currentSection();if(sec!==this.lastHudSection){this.lastHudSection=sec;this.updateHud();}const lowGravity=sec>=5;const accel=lowGravity?520:1800;const max=lowGravity?220:300;
@@ -117,6 +122,13 @@ export class Infinity2D {
   this.player.x=clamp(this.player.x,0,11420);this.player.onGround=false;
   for(const p of this.platforms){if(this.player.x+this.player.w>p.x&&this.player.x<p.x+p.w&&this.player.y+this.player.h>=p.y&&this.player.y+this.player.h<=p.y+35&&this.player.vy>=0){this.player.y=p.y-this.player.h;this.player.vy=0;this.player.onGround=true;}}
   if(this.player.y>900){this.player.x=this.checkpoint;this.player.y=480;this.player.vx=0;this.player.vy=0;this.air=100;this.notify("RECALLED TO LAST BEACON");}
+  for(const hazard of this.hazards){
+   hazard.y+=Math.sin(this.time*hazard.speed+hazard.phase)*.45;
+   const hx=hazard.x,hy=hazard.y+Math.sin(this.time*hazard.speed+hazard.phase)*34;
+   if(this.damageCooldown<=0&&Math.abs(this.player.x+this.player.w/2-hx)<hazard.r+13&&Math.abs(this.player.y+this.player.h/2-hy)<hazard.r+20){
+    this.damageCooldown=1.25;this.player.vx=-this.player.facing*210;this.player.vy=-360;this.glow=Math.max(0,this.glow-12);this.notify("IMPACT · STABILISE YOUR TRAJECTORY");this.playTone(95,.2);
+   }
+  }
   if(sec>=5){this.air-=dt*.65;this.glow-=dt*.28;if(this.air<0||this.glow<0){this.player.x=this.checkpoint;this.player.y=480;this.air=100;this.glow=100;this.notify("SHELL EMERGENCY RECALL");}}
   const target=clamp(this.player.x-this.width*.34,0,11420-this.width);this.camera=mix(this.camera,target,1-Math.exp(-4*dt));
   if(this.interactQueued){this.interact();this.interactQueued=false;}
@@ -169,27 +181,60 @@ export class Infinity2D {
   }
  }
  private drawPlatforms(c:CanvasRenderingContext2D,sx:number,gy:number){for(const p of this.platforms){const x=p.x-sx;if(x+p.w<0||x>this.width)continue;const y=gy+(p.y-590);c.fillStyle=this.currentSection()>=5?"#262a35":"#161a23";c.fillRect(x,y,p.w,p.h);c.fillStyle="#d9dde5";c.fillRect(x,y,p.w,3);c.fillStyle="rgba(255,255,255,.08)";c.fillRect(x,y+3,p.w,1);}}
+ private drawHazards(c:CanvasRenderingContext2D,sx:number,gy:number){
+  for(const h of this.hazards){const x=h.x-sx,y=gy+(h.y-590)+Math.sin(this.time*h.speed+h.phase)*34;if(x<-80||x>this.width+80)continue;c.save();c.translate(x,y);c.rotate(this.time*.35+h.phase);
+   c.shadowColor=h.kind==="drone"?"#5aa9ff":"#aab6ca";c.shadowBlur=18;c.fillStyle=h.kind==="drone"?"#202b3e":"#687181";c.strokeStyle="#c7d0df";c.lineWidth=1.5;c.beginPath();
+   for(let i=0;i<8;i++){const a=i*Math.PI/4,r=h.r*(i%2?.82:1.08);const px=Math.cos(a)*r,py=Math.sin(a)*r;if(i===0)c.moveTo(px,py);else c.lineTo(px,py);}c.closePath();c.fill();c.stroke();c.shadowBlur=0;
+   if(h.kind==="drone"){c.fillStyle="#5aa9ff";c.shadowColor="#5aa9ff";c.shadowBlur=14;c.beginPath();c.arc(0,0,5,0,Math.PI*2);c.fill();c.strokeStyle="rgba(90,169,255,.55)";c.beginPath();c.arc(0,0,h.r+8,0,Math.PI*2);c.stroke();}
+   else{c.fillStyle="rgba(255,255,255,.22)";c.beginPath();c.arc(-h.r*.22,-h.r*.2,h.r*.22,0,Math.PI*2);c.fill();}
+   c.restore();
+  }
+ }
  private drawMote(c:CanvasRenderingContext2D,x:number,y:number,gy:number){
-  const px=x,py=gy+(y-590)+this.player.h;const speed=Math.abs(this.player.vx);const run=this.player.onGround?Math.sin(this.time*(speed>.5?15:2))*Math.min(1,speed/120):0;const facing=this.player.facing;
-  c.save();c.translate(px+this.player.w/2,py);c.scale(facing,1);
-  // soft contact glow and shadow
-  c.fillStyle="rgba(0,0,0,.6)";c.beginPath();c.ellipse(0,3,22,5,0,0,7);c.fill();
-  c.shadowColor="#f7f8fc";c.shadowBlur=18;
-  // legs
-  c.strokeStyle="#d9dde5";c.lineWidth=7;c.lineCap="round";c.beginPath();c.moveTo(-5,-21);c.lineTo(-7+run*8,-7);c.moveTo(5,-21);c.lineTo(7-run*8,-7);c.stroke();
-  c.shadowBlur=12;c.fillStyle="#f7f8fc";c.beginPath();c.ellipse(-7+run*8,-6,6,3,0,0,7);c.ellipse(7-run*8,-6,6,3,0,0,7);c.fill();
-  // bean body, arms, head
-  c.fillStyle="#f7f8fc";c.beginPath();c.ellipse(0,-34,11,16,0,0,7);c.fill();
-  c.strokeStyle="#e7ebf2";c.lineWidth=5;c.beginPath();c.moveTo(-9,-42);c.lineTo(-14,-29+run*3);c.moveTo(9,-42);c.lineTo(14,-29-run*3);c.stroke();
-  c.beginPath();c.arc(0,-57,14,0,7);c.fill();
-  // helmet rim and tiny black oval eyes
-  c.strokeStyle="rgba(217,221,229,.85)";c.lineWidth=1.4;c.beginPath();c.arc(0,-57,16,.1,Math.PI*1.9);c.stroke();
-  c.fillStyle="#05060a";c.beginPath();c.ellipse(-5,-58,2.2,4,0,0,7);c.ellipse(5,-58,2.2,4,0,0,7);c.fill();
-  // wick, signature
-  c.strokeStyle="#f7f8fc";c.lineWidth=2.2;c.beginPath();c.moveTo(0,-71);c.quadraticCurveTo(3,-82,9,-84);c.stroke();
-  c.fillStyle="#ffb347";c.shadowColor="#ffb347";c.shadowBlur=16;c.beginPath();c.arc(9,-84,3,0,7);c.fill();
-  // compact life support pack
-  c.shadowBlur=0;c.fillStyle="#a9b0bf";c.fillRect(-15,-43,5,18);c.restore();
+  const feet=gy+(y-590)+this.player.h;const speed=Math.abs(this.player.vx);const moving=this.player.onGround&&speed>18;const running=moving&&speed>165;
+  const stride=moving?Math.sin(this.time*(running?13:8)):0;const airborne=!this.player.onGround;const facing=this.player.facing;
+  c.save();c.translate(x+this.player.w/2,feet);c.scale(facing,1);
+  // Ground contact and soft cyan life-support spill.
+  c.fillStyle="rgba(0,0,0,.58)";c.beginPath();c.ellipse(0,3,29,7,0,0,Math.PI*2);c.fill();
+  c.globalAlpha=.24;c.fillStyle="#59bfff";c.shadowColor="#55baff";c.shadowBlur=25;c.beginPath();c.ellipse(-5,-3,24,4,0,0,Math.PI*2);c.fill();c.globalAlpha=1;c.shadowBlur=0;
+  // Suit legs: separate upper/lower segments with visible joints and boot soles.
+  const legA=airborne?-.48:stride*.62,legB=airborne?.42:-stride*.62;
+  const drawLeg=(hipX:number,angle:number,phase:number)=>{
+   c.save();c.translate(hipX,-36);c.rotate(angle);
+   c.strokeStyle="#252d3a";c.lineWidth=12;c.lineCap="round";c.beginPath();c.moveTo(0,0);c.lineTo(phase*5,17);c.stroke();
+   c.strokeStyle="#e8edf5";c.lineWidth=8;c.beginPath();c.moveTo(0,0);c.lineTo(phase*5,17);c.stroke();
+   c.fillStyle="#687487";c.beginPath();c.arc(phase*5,17,4,0,Math.PI*2);c.fill();
+   c.translate(phase*5,17);c.rotate(-angle*.48+phase*.16);
+   c.strokeStyle="#e9eef6";c.lineWidth=8;c.beginPath();c.moveTo(0,0);c.lineTo(phase*7,16);c.stroke();
+   c.fillStyle="#1a2432";c.beginPath();c.roundRect(phase*7-5,11,17,8,3);c.fill();
+   c.fillStyle="#a9b7c8";c.fillRect(phase*7+5,13,7,2);c.restore();
+  };
+  drawLeg(-6,legA,1);drawLeg(6,legB,-1);
+  // Life-support backpack with pressure canister and blue status strip.
+  c.save();c.translate(-13,-72);c.fillStyle="#202a39";c.strokeStyle="#aebdce";c.lineWidth=2;c.beginPath();c.roundRect(-12,-19,22,39,7);c.fill();c.stroke();
+  c.fillStyle="#66778d";c.fillRect(-7,-13,11,22);c.fillStyle="#5bbcff";c.shadowColor="#5bbcff";c.shadowBlur=9;c.fillRect(-5,-9,3,13);c.shadowBlur=0;c.fillStyle="#dfe8f4";c.fillRect(-8,17,14,4);c.restore();
+  // Body and articulated arms.
+  c.save();c.translate(0,-51);c.rotate(airborne?-.1:stride*.045);
+  c.fillStyle="#dfe6ef";c.strokeStyle="#65758a";c.lineWidth=2;c.beginPath();c.roundRect(-13,-24,27,43,9);c.fill();c.stroke();
+  c.fillStyle="#9eacbf";c.fillRect(-11,-8,22,5);c.fillStyle="#182434";c.fillRect(-5,-20,11,11);
+  c.fillStyle="#58c4ff";c.shadowColor="#58c4ff";c.shadowBlur=12;c.beginPath();c.arc(1,-14,3.5,0,Math.PI*2);c.fill();c.shadowBlur=0;
+  c.strokeStyle="#f0f4fa";c.lineWidth=7;c.lineCap="round";
+  const armSwing=moving?stride*.55:(airborne?-.35:.06);
+  c.save();c.translate(-9,-16);c.rotate(-armSwing-.18);c.beginPath();c.moveTo(0,0);c.lineTo(-3,17);c.stroke();c.fillStyle="#b7c5d6";c.beginPath();c.arc(-3,19,4,0,Math.PI*2);c.fill();c.restore();
+  c.save();c.translate(10,-16);c.rotate(armSwing+.22);c.beginPath();c.moveTo(0,0);c.lineTo(5,16);c.stroke();c.fillStyle="#b7c5d6";c.beginPath();c.arc(5,18,4,0,Math.PI*2);c.fill();c.restore();
+  c.restore();
+  // Helmet: side-facing silhouette, glossy dark visor, mechanical ear ring.
+  c.save();c.translate(4,-105+(airborne?-3:0));c.fillStyle="#eaf0f7";c.strokeStyle="#69798e";c.lineWidth=2.4;c.beginPath();c.ellipse(0,0,22,24,-.08,0,Math.PI*2);c.fill();c.stroke();
+  c.fillStyle="#111c2b";c.strokeStyle="#91a6c1";c.lineWidth=2;c.beginPath();c.ellipse(8,1,14,18,-.12,0,Math.PI*2);c.fill();c.stroke();
+  c.fillStyle="rgba(90,190,255,.48)";c.beginPath();c.ellipse(12,-8,4,7,-.4,0,Math.PI*2);c.fill();
+  c.fillStyle="#aab8c9";c.beginPath();c.arc(-17,1,7,0,Math.PI*2);c.fill();c.strokeStyle="#53657b";c.stroke();
+  c.fillStyle="#202b3b";c.beginPath();c.arc(-17,1,3,0,Math.PI*2);c.fill();
+  // Signature antenna and luminous blue tip.
+  c.strokeStyle="#dce7f5";c.lineWidth=2.4;c.beginPath();c.moveTo(-1,-22);c.quadraticCurveTo(0,-34,7,-39);c.stroke();
+  c.fillStyle="#5bc4ff";c.shadowColor="#5bc4ff";c.shadowBlur=17;c.beginPath();c.arc(7,-40,4,0,Math.PI*2);c.fill();c.restore();
+  // Tiny boot thruster plume when the player fires in low gravity.
+  if(this.keys.has("KeyQ")&&this.currentSection()>=5){c.fillStyle="#65caff";c.shadowColor="#65caff";c.shadowBlur=18;c.beginPath();c.moveTo(-22,-67);c.lineTo(-42,-62+Math.sin(this.time*45)*4);c.lineTo(-22,-57);c.fill();}
+  c.restore();
  }
  private drawAma(c:CanvasRenderingContext2D,x:number,y:number){c.save();c.translate(x,y);c.fillStyle="#c8c4bd";c.beginPath();c.arc(12,0,12,0,7);c.fill();c.fillRect(2,12,20,42);c.strokeStyle="#c8c4bd";c.lineWidth=5;c.beginPath();c.moveTo(5,53);c.lineTo(3,79);c.moveTo(19,53);c.lineTo(22,79);c.stroke();c.fillStyle="#ffb347";c.shadowColor="#ffb347";c.shadowBlur=18;c.beginPath();c.arc(30,38,5,0,7);c.fill();c.restore();}
  private drawForeground(c:CanvasRenderingContext2D,sx:number,gy:number,w:number){const s=this.sections[Math.max(0,this.currentSection())]!;if(s.x<6300){c.fillStyle="#0b0d13";for(let i=0;i<50;i++){const x=((i*57-sx*1.05)%w+w)%w;c.fillRect(x,gy-5-(i*17%20),2,5+(i%3)*4);}}if(s.x>=6300){c.strokeStyle="rgba(217,221,229,.12)";for(let i=0;i<16;i++){const x=((i*110-sx*.8)%w+w)%w;c.beginPath();c.arc(x,gy+20,15+i%4*8,0,Math.PI);c.stroke();}}}

@@ -44,7 +44,7 @@ export class Infinity2D {
   this.hud=document.createElement("div");this.hud.className="infinity-hud";root.append(this.hud);
   this.prompt=document.createElement("div");this.prompt.className="infinity-prompt";root.append(this.prompt);
   this.toast=document.createElement("div");this.toast.className="infinity-toast";root.append(this.toast);
-  this.buildWorld();this.bind();this.resize();addEventListener("resize",this.resize);this.showTitle();this.draw();
+  this.buildWorld();this.bind();this.resize();addEventListener("resize",this.resize);addEventListener("blur",()=>this.keys.clear());this.showTitle();this.draw();requestAnimationFrame(this.frame);
  }
  private resize=()=>{this.width=innerWidth;this.height=innerHeight;this.dpr=Math.min(devicePixelRatio||1,2);this.canvas.width=Math.floor(this.width*this.dpr);this.canvas.height=Math.floor(this.height*this.dpr);this.canvas.style.width=this.width+"px";this.canvas.style.height=this.height+"px";this.ctx.setTransform(this.dpr,0,0,this.dpr,0,0);};
  private buildWorld(){
